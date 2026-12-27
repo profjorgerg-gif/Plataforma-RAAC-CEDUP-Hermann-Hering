@@ -67,6 +67,11 @@ export function observarUsuarios(onLista, onErro) {
 export async function definirPapel(uidUsuario, role) {
   await updateDoc(doc(db, 'usuarios', uidUsuario), { role })
 }
+// Remove o cadastro e o acesso. As turmas da pessoa continuam no sistema e, se
+// ela entrar de novo, volta como pendente.
+export async function excluirUsuario(uidUsuario) {
+  await deleteDoc(doc(db, 'usuarios', uidUsuario))
+}
 
 export function subscribeToData(onData, perfil, onErro) {
   const cache = { turmas: [], alunos: [], registros: [], observacoesPeriodo: [], situacoes: SITUACOES_PADRAO }

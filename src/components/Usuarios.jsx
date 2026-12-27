@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { observarUsuarios, definirPapel } from '../cloudSync'
+import { observarUsuarios, definirPapel, excluirUsuario } from '../cloudSync'
 import { EMAIL_ADMIN } from '../firebaseConfig'
 
 const PAPEIS = {
@@ -10,7 +10,7 @@ const PAPEIS = {
 }
 const ORDEM = ['pendente', 'mestre', 'professor', 'bloqueado']
 
-export default function Usuarios({ perfil, notify }) {
+export default function Usuarios({ perfil, turmas, notify }) {
   const [lista, setLista] = useState(null)
   const [erro, setErro] = useState('')
 
@@ -29,6 +29,18 @@ export default function Usuarios({ perfil, notify }) {
   // Cadastros antigos (criados pelo console) podem não ter e-mail nem nome.
   const email = (u) => String(u.email || (u.uid === perfil.uid ? perfil.email : '') || '')
   const nome = (u) => String(u.nome || email(u) || 'Conta sem e-mail registrado')
+  function excluir(u) {
+    const qtd = turmas.filter((t) => t.professorUid === u.uid).length
+    const aviso = qtd ? ` As ${qtd} turma(s) dessa pessoa não são apagadas e só os administradores continuarão a vê-las.` : ''
+    if (!window.confirm(`Excluir o cadastro de ${u.nome || email(u) || `código ${u.uid}`}?${aviso} Se a pessoa entrar de novo, precisará de nova liberação.`)) return
+    excluirUsuario(u.uid)
+      .then(() => notify('Usuário excluído.'))
+      .catch((e) => {
+        console.error(e)
+        notify(e.code === 'permission-denied' ? 'O Firebase recusou. Publique as regras de segurança atualizadas.' : 'Não foi possível excluir este usuário.')
+      })
+  }
+
   const ordenada = (lista || []).slice().sort((a, b) => ORDEM.indexOf(a.role) - ORDEM.indexOf(b.role) || nome(a).localeCompare(nome(b), 'pt-BR'))
 
   return (
@@ -36,7 +48,7 @@ export default function Usuarios({ perfil, notify }) {
       <div className="page-head">
         <div>
           <h1>Usuários</h1>
-          <div className="sub">Libere ou bloqueie o acesso à plataforma</div>
+          <div className="sub">Libere, bloqueie ou exclua o acesso à plataforma</div>
         </div>
       </div>
       <div className="card">
@@ -69,6 +81,11 @@ export default function Usuarios({ perfil, notify }) {
                 {!fixo && u.role !== 'bloqueado' && (
                   <button className="btn btn-sm btn-danger" onClick={() => mudar(u, 'bloqueado', `Bloquear o acesso de ${nome(u)}? As turmas dessa pessoa são mantidas.`)}>
                     Bloquear
+                  </button>
+                )}
+                {!fixo && (
+                  <button className="btn btn-sm btn-danger" onClick={() => excluir(u)}>
+                    Excluir
                   </button>
                 )}
               </div>
