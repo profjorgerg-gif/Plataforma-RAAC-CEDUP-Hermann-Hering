@@ -8,7 +8,7 @@ Assiduidade, Atitude e Comprometimento) do CEDUP Hermann Hering — React + Fire
 - Primeiro acesso: o professor informa nome completo e e-mail institucional uma única vez (`usuarios/{uid}`)
 - Turma nova a partir do PDF: nome da turma, disciplina e alunos vêm da lista; o professor vem do cadastro
   e o ano letivo, do calendário
-- Inclusão, exclusão e troca de aluno de turma; aluno com outro tipo de avaliação (AEE) fica na turma sem folha impressa
+- Inclusão, exclusão e troca de aluno de turma; aluno cujo plano individual (PEI) prevê outra avaliação fica na turma sem folha impressa
 - Impressão por turma, com os dados do aluno e o e-mail do professor: 2 folhas por aluno,
   frente e verso. Folha do aluno (1ª nota; autoavaliação, compromissos do plano e 2ª nota) e folha do
   professor (recibo da 1ª etapa; registros da recuperação e recibo da 2ª etapa)

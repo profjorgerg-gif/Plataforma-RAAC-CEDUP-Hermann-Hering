@@ -104,6 +104,22 @@ export default function Materiais({ notify, perfil }) {
           </div>
         ))}
       </div>
+      <h2 className="mat-secao">Para alunos com segundo professor</h2>
+      <div className="card">
+        <h3>Ficha de Adaptações da RAAC</h3>
+        <p className="mat-texto">
+          O aluno com segundo professor participa da RAAC com a turma. Nesta ficha, o professor, o segundo professor e a coordenação combinam os apoios e as
+          situações que não são registradas. Ela fica com o professor, sem laudo nem diagnóstico. Veja o capítulo 13 do manual.
+        </p>
+        <div className="mat-botoes">
+          <a className="btn btn-primary" href={`${pasta}raac-ficha-adaptacoes.pdf`} download="RAAC - Ficha de Adaptações.pdf">
+            ⭳ Baixar ficha (PDF)
+          </a>
+          <a className="btn btn-ghost" href={`${pasta}raac-ficha-adaptacoes.docx`} download="RAAC - Ficha de Adaptações.docx">
+            ⭳ Baixar em Word
+          </a>
+        </div>
+      </div>
     </>
   )
 }
