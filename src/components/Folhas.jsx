@@ -6,7 +6,9 @@ import bandeira from '../assets/bandeira-sc.png'
 import logo from '../assets/logo-cedup.jpeg'
 
 const n1 = (v) => Number(v).toFixed(1).replace('.', ',')
-const LINHAS = 8
+const LINHAS = 10
+// abre o manual na página dos formulários com setas
+const COMO_PREENCHER = `${import.meta.env.BASE_URL}materiais/raac-manual-do-professor.pdf#page=10`
 
 // Folha Individual RAAC (frente e verso), igual ao documento do projeto.
 export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
@@ -51,9 +53,14 @@ export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
         <div className="sub">Folhas frente e verso, já com nome, matrícula, turma e disciplina</div>
       </div>
       {turma && (
-        <button className="btn btn-primary" disabled={!escolhidos.length} onClick={() => setImprimindo(true)}>
-          🖶 Gerar PDF / Imprimir {escolhidos.length} folha(s)
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <a className="btn btn-ghost" style={{ textDecoration: 'none' }} href={COMO_PREENCHER} target="_blank" rel="noreferrer">
+            Como preencher
+          </a>
+          <button className="btn btn-primary" disabled={!escolhidos.length} onClick={() => setImprimindo(true)}>
+            🖶 Gerar PDF / Imprimir {escolhidos.length} folha(s)
+          </button>
+        </div>
       )}
     </div>
   )
@@ -115,7 +122,7 @@ export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
         </p>
         <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
           Na janela que se abre, em <strong>Destino</strong>, escolha <strong>Salvar como PDF</strong>, com escala 100%. Envie o arquivo ao
-          STP e peça a impressão <strong>FRENTE E VERSO, virando na borda longa</strong>. São duas páginas por aluno.
+          STP e peça a impressão <strong>FRENTE E VERSO, virando na borda longa</strong>. São quatro páginas (duas folhas) por aluno: frente, verso, recibo e uma em branco.
         </p>
       </div>
 
@@ -151,6 +158,8 @@ export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
           <div className="folhas-previa">
             <div className="folha-mini"><Frente aluno={escolhidos[0]} {...props} /></div>
             <div className="folha-mini"><Verso aluno={escolhidos[0]} {...props} /></div>
+            <div className="folha-mini"><Recibo aluno={escolhidos[0]} {...props} /></div>
+            <div className="folha-mini"><EmBranco /></div>
           </div>
         </div>
       )}
@@ -162,6 +171,8 @@ export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
               <div key={a.id}>
                 <Frente aluno={a} {...props} />
                 <Verso aluno={a} {...props} />
+                <Recibo aluno={a} {...props} />
+                <EmBranco />
               </div>
             ))}
           </div>,
@@ -197,23 +208,61 @@ function Assinaturas() {
   )
 }
 
-// Parte destacável no pé do verso: assinada pelo aluno, fica com o professor.
-function Recibo({ aluno, turma, periodo, ano }) {
+// Terceira página: fica com o professor e serve de base para o Professor On-line.
+function Recibo({ aluno, turma, periodo, ano, fechamento }) {
+  const linha = '______________________________'
   return (
-    <div className="f-recibo">
-      <small>Corte aqui. O recibo assinado fica com o professor.</small>
-      <h2>RECIBO DE ENTREGA DA AVALIAÇÃO – RAAC {ano}</h2>
-      <p><b>Aluno(a):</b> {aluno.nome} &nbsp; <b>Matrícula:</b> {aluno.matricula || '____________'} &nbsp; <b>Turma:</b> {turma.nome}</p>
-      <p>
-        <b>Disciplina:</b> {turma.disciplina} &nbsp; <b>Período:</b> {periodo} &nbsp; <b>Nota RAAC:</b> ______ &nbsp;{' '}
-        <b>Recuperação:</b> ______ &nbsp; <b>Nota final:</b> ______
-      </p>
-      <p>
-        Recebi esta avaliação e conferi a nota final. Estou ciente de que devo guardá-la e de que o pedido de revisão deve ser enviado, em até 48 horas, ao <span style={{ whiteSpace: 'nowrap' }}>e-mail</span>{' '}
-        institucional do professor ({emailInstitucional(turma) || '______________________________'}), com foto da frente e do verso da folha. Sem ela, o pedido será analisado somente pelos registros do professor, e a nota lançada será mantida se eles não indicarem erro.
-      </p>
-      <p className="f-rec-ass"><span><b>Data:</b> ____/____/{ano}</span><span><b>Assinatura do aluno(a):</b> <i /></span></p>
-    </div>
+    <section className="folha f-rec">
+      <Cabecalho />
+      <h1>Recibo de Entrega da Avaliação – RAAC {ano}</h1>
+      <p className="f-via">Via do professor</p>
+      <Identificacao aluno={aluno} turma={turma} periodo={periodo} />
+      <table>
+        <thead>
+          <tr><th style={{ width: '30%' }}>NOTA RAAC</th><th>ITENS REGISTRADOS (ex.: 2.1, 4.1, 4.2)</th><th style={{ width: '22%' }}>PONTOS</th></tr>
+        </thead>
+        <tbody>
+          {CRITERIOS.map((c) => (
+            <tr key={c.key} className="alta"><td><b>{c.label}</b></td><td /><td className="c">____ (máx. {n1(LIMITE_POR_CRITERIO)})</td></tr>
+          ))}
+          <tr className="alta"><td colSpan={2}>(&nbsp;&nbsp;&nbsp;&nbsp;) Sem registros no trimestre &nbsp; Fechamento em {fechamento ? fmtData(fechamento) : `___/___/${ano}`}</td><td className="c"><b>Total:</b> ______</td></tr>
+        </tbody>
+      </table>
+      <table className="f-notas">
+        <thead><tr><th>NOTA RAAC</th><th>PLANO (até 5,0)</th><th>CUMPRIMENTO (até 5,0)</th><th>RECUPERAÇÃO</th><th>NOTA FINAL*</th></tr></thead>
+        <tbody><tr><td /><td /><td /><td /><td className="f-final" /></tr></tbody>
+      </table>
+      <p className="f-nota">* Prevalece a maior nota entre a RAAC e a recuperação.</p>
+      <div className="f-decl">
+        <h2>Declaração do aluno</h2>
+        <p>Recebi a minha Folha Individual RAAC e conferi os registros e as notas acima. Estou ciente de que:</p>
+        <ul>
+          <li>devo guardar a folha colada no caderno;</li>
+          <li>o pedido de revisão deve ser enviado, em até 48 horas, ao <span style={{ whiteSpace: 'nowrap' }}>e-mail</span> institucional do professor: <b>{emailInstitucional(turma) || linha}</b>;</li>
+          <li>o pedido deve ter foto da frente e do verso da folha;</li>
+          <li>sem a folha, o pedido será analisado somente pelos registros do professor, e a nota lançada será mantida se eles não indicarem erro.</li>
+        </ul>
+        <p className="f-rec-ass"><span style={{ flex: 'none', whiteSpace: 'nowrap' }}><b>Recebido em</b> ____/____/{ano}, às ____h____</span><span><b>Aluno(a):</b> <i /></span></p>
+        <p className="f-rec-ass"><span style={{ flex: 'none' }}><b>Testemunha</b> (se o aluno se recusar a assinar):</span><span><i /></span></p>
+      </div>
+      <table>
+        <thead><tr><th colSpan={3}>CONTROLE DO PROFESSOR</th></tr></thead>
+        <tbody>
+          <tr className="alta"><td style={{ width: '40%' }}>(&nbsp;&nbsp;&nbsp;&nbsp;) Nota lançada no Professor On-line</td><td>Data: ____/____/{ano}</td><td>Rubrica:</td></tr>
+          <tr className="alta"><td>(&nbsp;&nbsp;&nbsp;&nbsp;) Revisão pedida em ____/____</td><td>Nota após a revisão: ______</td><td>Rubrica:</td></tr>
+        </tbody>
+      </table>
+    </section>
+  )
+}
+
+// Quarta página: mantém o par frente e verso quando a turma toda é impressa de uma vez.
+function EmBranco() {
+  return (
+    <section className="folha f-branco">
+      <b>EM BRANCO</b>
+      <span>Verso do recibo. Página mantida para a impressão frente e verso.</span>
+    </section>
   )
 }
 
@@ -273,7 +322,7 @@ function Frente({ data, aluno, turma, periodo, ano, fechamento }) {
         <thead><tr><th style={{ width: '13%' }}>DATA</th><th style={{ width: '10%' }}>ITEM</th><th style={{ width: '11%' }}>PONTOS</th><th style={{ width: '36%' }}>ASSINATURA DO ALUNO (ciente)</th><th>TESTEMUNHA (se recusar)</th></tr></thead>
         <tbody>
           {Array.from({ length: LINHAS }, (_, i) => (
-            <tr key={i} style={{ height: '6.2mm' }}><td /><td /><td /><td /><td /></tr>
+            <tr key={i} style={{ height: '7mm' }}><td /><td /><td /><td /><td /></tr>
           ))}
         </tbody>
       </table>
@@ -365,7 +414,6 @@ function Verso({ aluno, turma, periodo, ano, fechamento }) {
           </tr>
         </tbody>
       </table>
-      <Recibo aluno={aluno} turma={turma} periodo={periodo} ano={ano} />
     </section>
   )
 }

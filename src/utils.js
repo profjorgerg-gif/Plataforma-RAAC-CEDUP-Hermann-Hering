@@ -1,4 +1,5 @@
 import { CRITERIOS } from './situacoesPadrao'
+import { CALENDARIO_PADRAO, DIAS_SEM_AULA } from './calendarioPadrao'
 
 export function uid(prefix) {
   return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
@@ -33,27 +34,41 @@ export function somarDias(iso, dias) {
 const diaDaSemana = (iso) => new Date(iso + 'T00:00:00Z').getUTCDay()
 
 // ---------- calendário letivo ----------
-export function datasDoTrimestre(data, periodo, ano) {
-  return ((data.calendario || {})[ano] || {})[periodo] || {}
+export function calendarioDoAno(data, ano) {
+  return (data.calendario || {})[ano] || CALENDARIO_PADRAO[ano] || {}
 }
-// 18 dias antes do prazo das notas; se cair no fim de semana, volta para a sexta-feira.
-export function sugerirFechamento(prazoNotas) {
-  if (!prazoNotas) return ''
-  const dia = somarDias(prazoNotas, -18)
-  return somarDias(dia, { 6: -1, 0: -2 }[diaDaSemana(dia)] || 0)
+export function datasDoTrimestre(data, periodo, ano) {
+  return calendarioDoAno(data, ano)[periodo] || {}
+}
+export function motivoSemAula(iso) {
+  if ([0, 6].includes(diaDaSemana(iso))) return 'fim de semana'
+  const d = DIAS_SEM_AULA.find(([a, b]) => iso >= a && iso <= b)
+  return d ? d[2] : ''
+}
+function diaDeAula(iso, passo) {
+  let dia = iso
+  while (motivoSemAula(dia)) dia = somarDias(dia, passo)
+  return dia
+}
+// 18 dias antes do prazo das notas (ou do fim do trimestre, sem prazo definido);
+// se não houver aula nesse dia, volta para o dia de aula anterior.
+export function sugerirFechamento({ notas, fim }) {
+  const limite = notas || fim
+  return limite ? diaDeAula(somarDias(limite, -18), -1) : ''
 }
 export function datasDaRecuperacao(fechamento) {
   if (!fechamento) return null
-  const entrega = somarDias(fechamento, 15)
-  return { semana1: somarDias(fechamento, 7), semana2: somarDias(fechamento, 14), entrega: somarDias(entrega, { 6: 2, 0: 1 }[diaDaSemana(entrega)] || 0) }
+  return { semana1: somarDias(fechamento, 7), semana2: somarDias(fechamento, 14), entrega: diaDeAula(somarDias(fechamento, 15), 1) }
 }
 export function avisosDoTrimestre({ inicio, fim, notas, fechamento }) {
   const avisos = []
+  const limite = notas || fim
   if (inicio && fim && fim <= inicio) avisos.push('O fim do trimestre está antes do início.')
   if (inicio && fechamento && fechamento <= inicio) avisos.push('O fechamento está antes do início do trimestre.')
-  // entrega da folha + 48 horas de revisão precisam caber antes do prazo
-  if (notas && fechamento && notas < somarDias(datasDaRecuperacao(fechamento).entrega, 2))
-    avisos.push('O fechamento está muito perto do prazo das notas: não sobram as 48 horas de revisão depois da entrega.')
+  if (fechamento && motivoSemAula(fechamento)) avisos.push(`O fechamento cai em dia sem aula: ${motivoSemAula(fechamento)}.`)
+  // entrega da folha + 48 horas de revisão precisam caber antes do limite
+  if (limite && fechamento && limite < somarDias(datasDaRecuperacao(fechamento).entrega, 2))
+    avisos.push(`O fechamento está muito perto ${notas ? 'do prazo das notas' : 'do fim do trimestre'}: não sobram as 48 horas de revisão depois da entrega.`)
   return avisos
 }
 

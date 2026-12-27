@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { PERIODOS } from '../situacoesPadrao'
-import { avisosDoTrimestre, datasDaRecuperacao, fmtData, sugerirFechamento } from '../utils'
+import { avisosDoTrimestre, calendarioDoAno, datasDaRecuperacao, fmtData, sugerirFechamento } from '../utils'
 
 const CAMPOS = [
   ['inicio', 'Início do trimestre'],
@@ -27,12 +27,17 @@ export default function Calendario({ data, ui, patchUi, actions, perfil }) {
         </div>
         <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
           {podeEditar
-            ? 'Preencha conforme o calendário da escola. A data de fechamento é sugerida 18 dias antes do prazo das notas e pode ser alterada.'
+            ? 'Preencha conforme o calendário da escola. A data de fechamento é sugerida 18 dias antes do prazo das notas (ou do fim do trimestre) e pode ser alterada.'
             : 'Datas definidas pelo administrador. Se alguma estiver errada ou em branco, fale com ele.'}
         </p>
+        {!(data.calendario || {})[ui.ano] && Object.keys(calendarioDoAno(data, ui.ano)).length > 0 && (
+          <p style={{ fontSize: 13, marginTop: 8 }}>
+            Datas do Calendário Escolar {ui.ano} da SED/SC, sujeitas a alteração.{podeEditar && ' Confira com a escola e preencha o prazo das notas quando for divulgado.'}
+          </p>
+        )}
       </div>
       {/^\d{4}$/.test(ui.ano) && (
-        <Ano key={ui.ano + JSON.stringify((data.calendario || {})[ui.ano] || {})} ano={ui.ano} salvo={(data.calendario || {})[ui.ano] || {}} actions={actions} podeEditar={podeEditar} />
+        <Ano key={ui.ano + JSON.stringify((data.calendario || {})[ui.ano] || {})} ano={ui.ano} salvo={calendarioDoAno(data, ui.ano)} actions={actions} podeEditar={podeEditar} />
       )}
     </>
   )
@@ -46,8 +51,8 @@ function Ano({ ano, salvo, actions, podeEditar }) {
   function mudar(p, campo, valor) {
     setDatas((d) => {
       const t = { ...d[p], [campo]: valor }
-      // a sugestão acompanha o prazo enquanto a pessoa não escolher outra data
-      if (campo === 'notas' && (!d[p].fechamento || d[p].fechamento === sugerirFechamento(d[p].notas))) t.fechamento = sugerirFechamento(valor)
+      // a sugestão acompanha as datas enquanto a pessoa não escolher outra data
+      if (['notas', 'fim'].includes(campo) && (!d[p].fechamento || d[p].fechamento === sugerirFechamento(d[p]))) t.fechamento = sugerirFechamento(t)
       return { ...d, [p]: t }
     })
   }

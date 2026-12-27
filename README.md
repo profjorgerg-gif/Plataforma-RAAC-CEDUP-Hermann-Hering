@@ -7,9 +7,9 @@ Assiduidade, Atitude e Comprometimento) do CEDUP Hermann Hering — React + Fire
 
 - Cadastro de turmas, com importação de lista de alunos em PDF (nome + matrícula)
 - Inclusão, exclusão e troca de aluno de turma
-- Folhas Individuais RAAC (frente e verso) por turma, com nome, matrícula, turma,
-  disciplina e e-mail do professor, para salvar em PDF e imprimir no STP
-- Calendário letivo: datas dos trimestres, prazo das notas, fechamento e recuperação,
+- Impressão por turma, com os dados do aluno e o e-mail do professor: Folha Individual
+  (frente e verso), Recibo de Entrega e uma página EM BRANCO, que mantém o par frente e verso
+- Calendário letivo (2027 já preenchido em `src/calendarioPadrao.js`): datas dos trimestres, prazo das notas, fechamento e recuperação,
   que saem impressas nas folhas
 - Tabela de critérios e descontos editável, impressa nas folhas
 - Materiais de apoio: manual do professor, apresentação em PowerPoint e vídeo-resumo, em `public/materiais/`
