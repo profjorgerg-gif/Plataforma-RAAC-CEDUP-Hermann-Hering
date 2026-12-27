@@ -22,10 +22,9 @@ e Comprometimento) do CEDUP Hermann Hering — React + Firebase.
 
 ## Estado atual
 
-Por enquanto os dados ficam salvos no navegador (localStorage) — funciona
-normalmente, mas cada professor/dispositivo tem seus próprios dados. A ligação
-com o Firebase (Firestore) para sincronizar entre dispositivos e permitir login
-de mais de um professor é a próxima etapa (ver `src/firebaseConfig.js`).
+Login com Google (ou e-mail e senha) e dados no Firestore. Contas novas ficam
+pendentes até o administrador liberar em **Usuários**. As regras de segurança
+estão em `firestore.rules` e são publicadas pelo console do Firebase.
 
 ## Como rodar localmente (opcional)
 
@@ -53,7 +52,7 @@ src/
   App.jsx              tela principal e estado geral do sistema
   components/          uma view por arquivo (Turmas, Avaliação, Relatórios…)
   situacoesPadrao.js   tabela oficial de critérios/descontos (valor de fábrica)
-  dataStore.js         onde os dados são salvos (localStorage por enquanto)
+  dataStore.js         onde os dados são salvos sem o Firebase (localStorage)
   firebaseConfig.js    credenciais do Firebase (preencher na Etapa 3)
   rosterPdf.js         leitura da lista de alunos a partir do PDF
   utils.js             cálculo de nota e funções auxiliares

@@ -21,26 +21,54 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import { db } from './firebase'
+import { EMAIL_ADMIN } from './firebaseConfig'
 import { uid } from './utils'
 import { SITUACOES_PADRAO } from './situacoesPadrao'
 
 const COLECOES = ['turmas', 'alunos', 'registros', 'observacoesPeriodo']
 const CONFIG_PATH = ['configuracoes', 'geral']
 
-// Garante que existe um documento usuarios/{uid} para a pessoa que acabou de
-// logar. Na primeira vez, cria com o papel "professor" — só o usuário mestre
-// (promovido manualmente pelo console do Firebase) pode ver/editar tudo.
-export async function garantirUsuario(user) {
-  const ref = doc(db, 'usuarios', user.uid)
-  const snap = await getDoc(ref)
-  if (snap.exists()) {
-    return { uid: user.uid, email: user.email, role: snap.data().role || 'professor' }
-  }
-  await setDoc(ref, { email: user.email, role: 'professor' })
-  return { uid: user.uid, email: user.email, role: 'professor' }
+// O administrador principal só é reconhecido com e-mail verificado (login Google).
+export function ehAdminPrincipal(user) {
+  return Boolean(user && user.emailVerified && (user.email || '').toLowerCase() === EMAIL_ADMIN)
 }
 
-export async function subscribeToData(onData, perfil) {
+// Garante o documento usuarios/{uid} de quem acabou de entrar. Contas novas
+// começam como "pendente" e só veem dados depois de liberadas por um
+// administrador (papel "mestre") na tela Usuários.
+async function garantirUsuario(user) {
+  const ref = doc(db, 'usuarios', user.uid)
+  const snap = await getDoc(ref)
+  const admin = ehAdminPrincipal(user)
+  if (!snap.exists()) {
+    await setDoc(ref, { email: user.email || '', nome: user.displayName || '', role: admin ? 'mestre' : 'pendente' })
+  } else if (admin && snap.data().role !== 'mestre') {
+    await updateDoc(ref, { role: 'mestre' })
+  }
+}
+
+// Acompanha o papel da pessoa: quando o administrador libera ou bloqueia, a tela muda sozinha.
+export async function observarPerfil(user, onPerfil, onErro) {
+  await garantirUsuario(user)
+  return onSnapshot(
+    doc(db, 'usuarios', user.uid),
+    (snap) => {
+      const role = ehAdminPrincipal(user) ? 'mestre' : snap.exists() ? snap.data().role || 'pendente' : 'bloqueado'
+      onPerfil({ uid: user.uid, email: user.email, role })
+    },
+    onErro
+  )
+}
+
+// ---------- usuários (administrador) ----------
+export function observarUsuarios(onLista, onErro) {
+  return onSnapshot(collection(db, 'usuarios'), (snap) => onLista(snap.docs.map((d) => ({ uid: d.id, ...d.data() }))), onErro)
+}
+export async function definirPapel(uidUsuario, role) {
+  await updateDoc(doc(db, 'usuarios', uidUsuario), { role })
+}
+
+export function subscribeToData(onData, perfil, onErro) {
   const cache = { turmas: [], alunos: [], registros: [], observacoesPeriodo: [], situacoes: SITUACOES_PADRAO }
   const emit = () => onData({ ...cache })
 
@@ -53,7 +81,7 @@ export async function subscribeToData(onData, perfil) {
         cache[nome] = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
         emit()
       },
-      (err) => console.error(`Falha ao sincronizar ${nome}:`, err)
+      onErro
     )
   })
 
@@ -66,7 +94,7 @@ export async function subscribeToData(onData, perfil) {
       setDoc(configRef, { situacoes: SITUACOES_PADRAO }).catch(console.error)
     }
     emit()
-  })
+  }, onErro)
 
   return () => {
     unsubs.forEach((u) => u())
@@ -74,10 +102,13 @@ export async function subscribeToData(onData, perfil) {
   }
 }
 
-async function excluirRelacionados(turmaId) {
+async function excluirRelacionados(turmaId, perfil) {
   const batch = writeBatch(db)
   for (const nome of ['alunos', 'registros', 'observacoesPeriodo']) {
-    const snap = await getDocs(query(collection(db, nome), where('turmaId', '==', turmaId)))
+    // o professor só pode consultar os próprios documentos
+    const filtros = [where('turmaId', '==', turmaId)]
+    if (perfil.role !== 'mestre') filtros.push(where('professorUid', '==', perfil.uid))
+    const snap = await getDocs(query(collection(db, nome), ...filtros))
     snap.docs.forEach((d) => batch.delete(d.ref))
   }
   await batch.commit()
@@ -96,8 +127,8 @@ export async function criarTurma({ nome, disciplina, professor, ano }, professor
 export async function salvarFechamento(turma, chave, data) {
   await updateDoc(doc(db, 'turmas', turma.id), { fechamentos: { ...(turma.fechamentos || {}), [chave]: data } })
 }
-export async function excluirTurma(id) {
-  await excluirRelacionados(id)
+export async function excluirTurma(id, perfil) {
+  await excluirRelacionados(id, perfil)
   await deleteDoc(doc(db, 'turmas', id))
 }
 

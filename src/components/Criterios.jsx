@@ -42,7 +42,7 @@ export default function Criterios({ data, actions, perfil }) {
 
         {!souMestre && (
           <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 14 }}>
-            Somente o usuário mestre pode editar esta tabela. Fale com a coordenação se algum valor precisar mudar.
+            Somente o administrador pode editar esta tabela. Fale com a coordenação se algum valor precisar mudar.
           </p>
         )}
 

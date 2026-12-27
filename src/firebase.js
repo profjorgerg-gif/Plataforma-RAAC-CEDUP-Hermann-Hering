@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth'
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 import { firebaseConfig, firebaseAtivo } from './firebaseConfig'
 
@@ -30,6 +30,13 @@ export function aoMudarAutenticacao(callback) {
 
 export function entrar(email, senha) {
   return signInWithEmailAndPassword(auth, email, senha)
+}
+
+export function entrarComGoogle() {
+  const provedor = new GoogleAuthProvider()
+  provedor.setCustomParameters({ prompt: 'select_account' })
+  auth.languageCode = 'pt-BR'
+  return signInWithPopup(auth, provedor)
 }
 
 export function sair() {

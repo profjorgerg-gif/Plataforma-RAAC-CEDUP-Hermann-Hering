@@ -14,6 +14,7 @@ import Folhas from './components/Folhas.jsx'
 import Relatorios from './components/Relatorios.jsx'
 import Criterios from './components/Criterios.jsx'
 import Backup from './components/Backup.jsx'
+import Usuarios from './components/Usuarios.jsx'
 import Toast from './components/Toast.jsx'
 
 const anoAtual = String(new Date().getFullYear())
@@ -44,39 +45,62 @@ export default function App() {
     return aoMudarAutenticacao(setUser)
   }, [])
 
-  // Assim que alguém loga, garante o perfil (usuarios/{uid}) e liga a
-  // sincronização em tempo real com o Firestore, já filtrada por dono
-  // (ou sem filtro, se for o usuário mestre).
+  function falhaConexao(err) {
+    console.error(err)
+    setErroConexao(
+      err.code === 'permission-denied'
+        ? 'O banco de dados recusou o acesso. O administrador precisa publicar as regras de segurança atualizadas no Firebase.'
+        : err.message || String(err)
+    )
+    setCarregando(false)
+  }
+
+  // Assim que alguém entra, garante e acompanha o perfil (usuarios/{uid}).
   useEffect(() => {
-    if (!firebaseAtivo || !user) return
+    if (!firebaseAtivo) return
+    setPerfil(null)
+    setErroConexao(null)
+    setData(estadoInicial())
+    setUi((u) => ({ ...u, view: 'dashboard', turmaId: null, relTurmaId: null, relAlunoId: null, sidebarOpen: false }))
+    if (!user) return
     let unsub
     let cancelado = false
-    setCarregando(true)
     cloud
-      .garantirUsuario(user)
-      .then((p) => {
-        if (cancelado) return
-        setPerfil(p)
-        return cloud.subscribeToData((d) => {
-          if (cancelado) return
-          setData(d)
-          setCarregando(false)
-        }, p)
-      })
-      .then((u) => {
-        if (cancelado) u && u()
-        else unsub = u
-      })
-      .catch((err) => {
-        console.error(err)
-        setErroConexao(err.message || String(err))
-        setCarregando(false)
-      })
+      .observarPerfil(
+        user,
+        (p) => !cancelado && setPerfil((a) => (a && a.uid === p.uid && a.role === p.role ? a : p)),
+        (err) => !cancelado && falhaConexao(err)
+      )
+      .then((u) => (cancelado ? u() : (unsub = u)))
+      .catch((err) => !cancelado && falhaConexao(err))
     return () => {
       cancelado = true
       if (unsub) unsub()
     }
   }, [user])
+
+  // Só sincroniza os dados de quem já foi liberado: o professor vê os
+  // próprios; o administrador vê todos.
+  const liberado = perfil && (perfil.role === 'mestre' || perfil.role === 'professor')
+  useEffect(() => {
+    if (!firebaseAtivo || !liberado) return
+    let cancelado = false
+    setErroConexao(null)
+    setCarregando(true)
+    const unsub = cloud.subscribeToData(
+      (d) => {
+        if (cancelado) return
+        setData(d)
+        setCarregando(false)
+      },
+      perfil,
+      (err) => !cancelado && falhaConexao(err)
+    )
+    return () => {
+      cancelado = true
+      unsub()
+    }
+  }, [perfil])
 
   // Sem Firebase configurado: continua salvando no navegador, como o protótipo.
   useEffect(() => {
@@ -116,7 +140,7 @@ export default function App() {
   }
   function excluirTurma(id) {
     if (firebaseAtivo) {
-      cloud.excluirTurma(id).catch(avisarErro)
+      cloud.excluirTurma(id, perfil).catch(avisarErro)
     } else {
       setData((d) => ({
         ...d,
@@ -409,6 +433,7 @@ export default function App() {
     { id: 'relatorios', label: 'Relatórios', icon: '▦' },
     { id: 'criterios', label: 'Critérios & Config.', icon: '⚙' },
     { id: 'backup', label: 'Backup', icon: '⭳' },
+    ...(perfil && perfil.role === 'mestre' ? [{ id: 'usuarios', label: 'Usuários', icon: '☺' }] : []),
   ]
 
   if (firebaseAtivo && user === undefined) {
@@ -421,12 +446,8 @@ export default function App() {
   if (firebaseAtivo && user === null) {
     return <Login />
   }
-  if (carregando) {
-    return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)' }}>
-        Conectando ao banco de dados…
-      </div>
-    )
+  if (firebaseAtivo && perfil && !liberado) {
+    return <AguardandoAcesso perfil={perfil} />
   }
   if (erroConexao) {
     return (
@@ -436,12 +457,22 @@ export default function App() {
           <p style={{ color: 'var(--text-secondary)', margin: '10px 0' }}>{erroConexao}</p>
           <button className="btn btn-primary" onClick={() => window.location.reload()}>
             Tentar novamente
+          </button>{' '}
+          <button className="btn btn-ghost" onClick={sair}>
+            Sair
           </button>
         </div>
       </div>
     )
   }
 
+  if (carregando || (firebaseAtivo && !perfil)) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)' }}>
+        Conectando ao banco de dados…
+      </div>
+    )
+  }
   return (
     <>
       <div id="topbar">
@@ -465,11 +496,32 @@ export default function App() {
           {ui.view === 'folhas' && <Folhas data={data} ui={ui} patchUi={patchUi} actions={actions} alunosDaTurma={alunosDaTurma} />}
           {ui.view === 'relatorios' && <Relatorios data={data} ui={ui} patchUi={patchUi} alunosDaTurma={alunosDaTurma} />}
           {ui.view === 'criterios' && <Criterios data={data} ui={ui} patchUi={patchUi} actions={actions} perfil={perfil} />}
+          {ui.view === 'usuarios' && perfil && perfil.role === 'mestre' && <Usuarios perfil={perfil} notify={notify} />}
           {ui.view === 'backup' && <Backup data={data} actions={actions} />}
         </main>
       </div>
 
       {toast && <Toast message={toast} />}
     </>
+  )
+}
+
+function AguardandoAcesso({ perfil }) {
+  const bloqueado = perfil.role === 'bloqueado'
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+      <div className="card" style={{ maxWidth: 440, textAlign: 'center' }}>
+        <h2>{bloqueado ? 'Acesso bloqueado' : 'Aguardando liberação'}</h2>
+        <p style={{ color: 'var(--text-secondary)', margin: '10px 0 16px' }}>
+          {bloqueado
+            ? 'Esta conta não tem acesso à plataforma. Fale com o administrador.'
+            : 'Seu pedido de acesso foi registrado. Assim que o administrador liberar, a plataforma abre nesta tela.'}
+        </p>
+        <p style={{ fontSize: 13, marginBottom: 16 }}>{perfil.email}</p>
+        <button className="btn btn-ghost" onClick={sair}>
+          Entrar com outra conta
+        </button>
+      </div>
+    </div>
   )
 }

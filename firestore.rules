@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Administrador principal: conta Google com e-mail verificado.
+    function adminPrincipal() {
+      return request.auth != null
+        && request.auth.token.email == 'profjorge.rg@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function papel() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.role;
+    }
+    function temPapel(lista) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
+        && papel() in lista;
+    }
+    function mestre() {
+      return adminPrincipal() || temPapel(['mestre']);
+    }
+    function liberado() {
+      return adminPrincipal() || temPapel(['mestre', 'professor']);
+    }
+
+    // Cada pessoa cria o próprio cadastro, sempre pendente. Só o administrador
+    // muda papéis, e o administrador principal não pode ser rebaixado.
+    match /usuarios/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || mestre());
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'nome', 'role'])
+        && request.resource.data.email == request.auth.token.email
+        && (request.resource.data.role == 'pendente'
+            || (adminPrincipal() && request.resource.data.role == 'mestre'));
+      allow update: if mestre()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+        && request.resource.data.role in ['pendente', 'professor', 'mestre', 'bloqueado']
+        && (resource.data.email != 'profjorge.rg@gmail.com' || adminPrincipal());
+    }
+
+    // Dados: o professor só acessa o que é dele; o administrador acessa tudo.
+    match /{colecao}/{id} {
+      function dados() {
+        return colecao in ['turmas', 'alunos', 'registros', 'observacoesPeriodo'];
+      }
+      allow read, delete: if dados() && liberado()
+        && (mestre() || resource.data.professorUid == request.auth.uid);
+      allow create: if dados() && liberado()
+        && (mestre() || request.resource.data.professorUid == request.auth.uid);
+      allow update: if dados() && liberado()
+        && (mestre() || (resource.data.professorUid == request.auth.uid
+            && request.resource.data.professorUid == request.auth.uid));
+    }
+
+    // Tabela de critérios e descontos.
+    match /configuracoes/{id} {
+      allow read: if liberado();
+      allow write: if mestre();
+    }
+  }
+}

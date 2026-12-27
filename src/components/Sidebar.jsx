@@ -27,7 +27,7 @@ export default function Sidebar({ menu, ui, patchUi, perfil, onSair, onBackup })
             {perfil.email}
             <br />
             <span className="badge neutro" style={{ marginTop: 4 }}>
-              {perfil.role === 'mestre' ? 'Usuário mestre' : 'Professor'}
+              {perfil.role === 'mestre' ? 'Administrador' : 'Professor'}
             </span>
           </div>
         )}

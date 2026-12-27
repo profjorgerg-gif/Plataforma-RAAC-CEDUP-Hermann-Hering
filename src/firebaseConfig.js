@@ -14,6 +14,10 @@ export const firebaseConfig = {
   appId: "1:638161148802:web:d2e8274bc435db5a00cd9b",
 }
 
+// Conta do administrador principal: entra com o Google e sempre tem acesso total.
+// O mesmo e-mail está nas regras de segurança (firestore.rules); mude nos dois.
+export const EMAIL_ADMIN = 'profjorge.rg@gmail.com'
+
 // true assim que os campos acima estiverem preenchidos — o restante do
 // sistema usa este sinalizador para decidir entre Firestore e localStorage.
 // O modo "demo" (vite build --mode demo) gera um protótipo sem banco de dados.
