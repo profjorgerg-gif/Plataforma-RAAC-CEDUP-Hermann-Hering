@@ -6,6 +6,10 @@ export default function Login() {
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
+  // Os campos de e-mail e senha só existem depois do clique, e ficam travados
+  // até receberem o foco: assim o navegador não os preenche ao abrir a página.
+  const [comSenha, setComSenha] = useState(false)
+  const [travado, setTravado] = useState({ email: true, senha: true })
 
   async function onSubmit(e) {
     e.preventDefault()
@@ -34,7 +38,7 @@ export default function Login() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-      <form className="card" style={{ maxWidth: 380, width: '100%' }} onSubmit={onSubmit}>
+      <form className="card" style={{ maxWidth: 380, width: '100%' }} onSubmit={onSubmit} autoComplete="off">
         <h1 style={{ fontSize: 22, marginBottom: 4 }}>RAAC</h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, marginBottom: 20 }}>
           Entre com sua conta Google. No primeiro acesso, o administrador precisa liberar a entrada.
@@ -48,21 +52,51 @@ export default function Login() {
           </svg>
           Entrar com o Google
         </button>
-        <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: 12.5, margin: '16px 0 12px' }}>ou com e-mail e senha</p>
-        <div className="field">
-          <label>E-mail</label>
-          <input type="text" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </div>
-        <div className="field">
-          <label>Senha</label>
-          <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} required />
-        </div>
         {erro && (
-          <p style={{ color: 'var(--insuficiente)', fontSize: 13, marginBottom: 12 }}>{erro}</p>
+          <p style={{ color: 'var(--insuficiente)', fontSize: 13, margin: '12px 0' }}>{erro}</p>
         )}
-        <button className="btn btn-primary" type="submit" disabled={enviando} style={{ width: '100%', justifyContent: 'center' }}>
-          {enviando ? 'Entrando…' : 'Entrar'}
-        </button>
+        {!comSenha ? (
+          <button
+            type="button"
+            onClick={() => setComSenha(true)}
+            style={{ display: 'block', margin: '16px auto 0', background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: 13, textDecoration: 'underline' }}
+          >
+            Entrar com e-mail e senha
+          </button>
+        ) : (
+          <div style={{ marginTop: 18 }}>
+            <div className="field">
+              <label htmlFor="login-email">E-mail</label>
+              <input
+                id="login-email"
+                type="text"
+                inputMode="email"
+                autoComplete="off"
+                readOnly={travado.email}
+                onFocus={() => setTravado((t) => ({ ...t, email: false }))}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="login-senha">Senha</label>
+              <input
+                id="login-senha"
+                type="password"
+                autoComplete="new-password"
+                readOnly={travado.senha}
+                onFocus={() => setTravado((t) => ({ ...t, senha: false }))}
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                required
+              />
+            </div>
+            <button className="btn btn-primary" type="submit" disabled={enviando} style={{ width: '100%', justifyContent: 'center' }}>
+              {enviando ? 'Entrando…' : 'Entrar'}
+            </button>
+          </div>
+        )}
       </form>
     </div>
   )
