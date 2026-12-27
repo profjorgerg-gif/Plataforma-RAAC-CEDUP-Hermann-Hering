@@ -11,7 +11,7 @@ export default function Dashboard({ data, ui, patchUi, actions }) {
         <div className="card empty">
           <div className="ic">▤</div>
           <h3>Nenhuma turma cadastrada ainda</h3>
-          <p>Cadastre sua primeira turma para começar a registrar ocorrências RAAC.</p>
+          <p>Cadastre sua primeira turma para gerar as folhas individuais.</p>
           <div style={{ marginTop: 16, display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
             <button className="btn btn-primary" onClick={() => patchUi({ view: 'turmas' })}>
               Cadastrar turma
@@ -33,7 +33,7 @@ export default function Dashboard({ data, ui, patchUi, actions }) {
           <div className="sub">Visão geral do sistema RAAC</div>
         </div>
       </div>
-      <div className="grid cols-3">
+      <div className="grid cols-2">
         <div className="card stat">
           <div className="num">{data.turmas.length}</div>
           <div className="lbl">Turmas cadastradas</div>
@@ -42,14 +42,10 @@ export default function Dashboard({ data, ui, patchUi, actions }) {
           <div className="num">{data.alunos.length}</div>
           <div className="lbl">Alunos cadastrados</div>
         </div>
-        <div className="card stat">
-          <div className="num">{data.registros.length}</div>
-          <div className="lbl">Registros de ocorrência lançados</div>
-        </div>
       </div>
       <div className="card">
         <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 14 }}>
-          Todo aluno começa o período com nota 10 (autoavaliação). A nota só cai quando há um registro de ocorrência lançado.
+          Cadastre a turma, gere o PDF das folhas individuais e envie ao STP para impressão. Os registros e a nota ficam na folha, e a nota final do recibo é lançada no Professor On-line.
         </p>
         <h3 style={{ marginBottom: 12 }}>Turmas</h3>
         <div className="table-wrap">
@@ -75,9 +71,9 @@ export default function Dashboard({ data, ui, patchUi, actions }) {
                   <td>
                     <button
                       className="btn btn-sm btn-ghost"
-                      onClick={() => patchUi({ view: 'avaliacao', turmaId: t.id })}
+                      onClick={() => patchUi({ view: 'folhas', turmaId: t.id })}
                     >
-                      Ver registros
+                      Folhas da turma
                     </button>
                   </td>
                 </tr>

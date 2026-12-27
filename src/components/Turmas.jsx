@@ -193,7 +193,7 @@ function TurmaDetail({ data, ui, patchUi, actions, turma, alunosDaTurma }) {
           <button
             className="btn btn-danger btn-sm"
             onClick={() => {
-              if (window.confirm('Excluir esta turma e todos os seus alunos/registros associados?')) actions.excluirTurma(turma.id)
+              if (window.confirm('Excluir esta turma e todos os seus alunos?')) actions.excluirTurma(turma.id)
             }}
           >
             Excluir turma
@@ -303,7 +303,7 @@ function TurmaDetail({ data, ui, patchUi, actions, turma, alunosDaTurma }) {
                             onChange={(e) => {
                               if (!e.target.value) return
                               const destino = data.turmas.find((t) => t.id === e.target.value)
-                              if (window.confirm(`Mover ${a.nome} para a turma "${destino.nome}"? A turma de origem continuará registrada no relatório do aluno.`)) {
+                              if (window.confirm(`Mover ${a.nome} para a turma "${destino.nome}"?`)) {
                                 actions.moverAluno(a.id, e.target.value)
                               }
                               e.target.value = ''
@@ -320,7 +320,7 @@ function TurmaDetail({ data, ui, patchUi, actions, turma, alunosDaTurma }) {
                         <button
                           className="btn btn-sm btn-danger"
                           onClick={() => {
-                            if (window.confirm('Excluir este aluno da turma? Registros associados serão mantidos no histórico.')) actions.excluirAluno(a.id)
+                            if (window.confirm('Excluir este aluno da turma?')) actions.excluirAluno(a.id)
                           }}
                         >
                           Excluir

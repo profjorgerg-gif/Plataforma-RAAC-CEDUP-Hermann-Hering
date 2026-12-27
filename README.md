@@ -1,27 +1,25 @@
 # Plataforma RAAC
 
-Sistema de registro de avaliações RAAC (Responsabilidade, Assiduidade, Atitude
-e Comprometimento) do CEDUP Hermann Hering — React + Firebase.
+Cadastro das turmas e geração das Folhas Individuais da RAAC (Responsabilidade,
+Assiduidade, Atitude e Comprometimento) do CEDUP Hermann Hering — React + Firebase.
 
 ## O que o sistema faz
 
 - Cadastro de turmas, com importação de lista de alunos em PDF (nome + matrícula)
-- Inclusão, exclusão e troca de aluno de turma, mantendo o histórico
-- Lançamento de registros de ocorrência (a nota parte de 10 e cada registro
-  desconta pontos, conforme a tabela de critérios)
-- Lançamento em lote para vários alunos de uma vez
-- Alerta automático de alunos com nota abaixo de 6,0
-- Sugestão automática de reincidência
-- Impressão das Folhas Individuais RAAC (frente e verso) por turma, com nome,
-  matrícula, turma e disciplina, em branco ou com os registros e a nota
-- A partir de 2027: limite de 4,0 pontos por critério, data de fechamento e
-  recuperação paralela (prevalece a maior nota)
-- Relatórios por turma e individual por aluno, com exportação em CSV e impressão/PDF
-- Tabela de critérios e descontos editável, com log de quem lançou cada registro
+- Inclusão, exclusão e troca de aluno de turma
+- Folhas Individuais RAAC (frente e verso) por turma, com nome, matrícula, turma,
+  disciplina e e-mail do professor, para salvar em PDF e imprimir no STP
+- Tabela de critérios e descontos editável, impressa nas folhas
 - Materiais de apoio: manual do professor, apresentação em PowerPoint e vídeo-resumo, em `public/materiais/`
   (os arquivos `-geral` não trazem nome nem e-mail e são mostrados aos demais professores)
-- Encerramento do ano letivo: backup obrigatório, planilha de notas e limpeza das turmas
+- Encerramento do ano letivo: backup obrigatório e limpeza das turmas
 - Backup manual (exportar/restaurar), no menu Backup
+
+## Registros e notas
+
+Os registros, a nota e a recuperação ficam na folha em papel. A nota final vai para o
+recibo e é lançada no Professor On-line, para não haver lançamento em dois sistemas.
+O lançamento digital existiu até a versão `9b0d174` e foi retirado em 27/12/2026.
 
 ## Estado atual
 
@@ -53,11 +51,11 @@ npm run dev
 ```
 src/
   App.jsx              tela principal e estado geral do sistema
-  components/          uma view por arquivo (Turmas, Avaliação, Relatórios…)
+  components/          uma view por arquivo (Turmas, Folhas, Materiais…)
   situacoesPadrao.js   tabela oficial de critérios/descontos (valor de fábrica)
   dataStore.js         onde os dados são salvos sem o Firebase (localStorage)
   firebaseConfig.js    credenciais do Firebase (preencher na Etapa 3)
   rosterPdf.js         leitura da lista de alunos a partir do PDF
-  utils.js             cálculo de nota e funções auxiliares
+  utils.js             funções auxiliares
   styles.css           aparência do sistema
 ```

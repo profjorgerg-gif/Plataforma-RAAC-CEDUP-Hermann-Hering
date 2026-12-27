@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
-import { PERIODOS } from '../situacoesPadrao'
-import { dadosDoAno, resultadoPeriodo, downloadCSV, carimbo } from '../utils'
+import { dadosDoAno } from '../utils'
 import { sanitizeState } from '../dataStore'
 
 export default function Backup({ data, actions, perfil }) {
@@ -37,7 +36,7 @@ export default function Backup({ data, actions, perfil }) {
         <div className="card">
           <h3>Exportar backup</h3>
           <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, margin: '8px 0 16px' }}>
-            Gera um arquivo .json com todas as turmas, alunos, registros e critérios configurados.
+            Gera um arquivo .json com todas as turmas, alunos e critérios configurados.
           </p>
           <button className="btn btn-primary" onClick={() => actions.exportarBackup()}>
             ⭳ Baixar backup agora
@@ -58,7 +57,7 @@ export default function Backup({ data, actions, perfil }) {
       <div className="card">
         <h3 style={{ marginBottom: 8 }}>Resumo atual</h3>
         <p style={{ color: 'var(--text-secondary)', fontSize: 14 }}>
-          {data.turmas.length} turma(s) · {data.alunos.length} aluno(s) · {data.registros.length} registro(s) de ocorrência
+          {data.turmas.length} turma(s) · {data.alunos.length} aluno(s)
         </p>
       </div>
       <Encerramento data={data} actions={actions} perfil={perfil} />
@@ -96,21 +95,6 @@ function Encerramento({ data, actions, perfil }) {
     setConferiu(false)
     setEstado('')
   }
-  function baixarNotas() {
-    const linhas = itens.alunos
-      .map((a) => ({ a, t: itens.turmas.find((t) => t.id === a.turmaId) }))
-      .filter((x) => x.t)
-      .sort((x, y) => x.t.nome.localeCompare(y.t.nome, 'pt-BR') || x.a.nome.localeCompare(y.a.nome, 'pt-BR'))
-      .map(({ a, t }) => [
-        t.nome,
-        t.disciplina,
-        t.professor,
-        a.nome,
-        a.matricula || '',
-        ...PERIODOS.map((p) => resultadoPeriodo(data, a.id, t.id, p, String(ano)).notaFinal.toFixed(1).replace('.', ',')),
-      ])
-    downloadCSV(`notas_raac_${ano}_${carimbo()}.csv`, ['Turma', 'Disciplina', 'Professor(a)', 'Aluno', 'Matrícula', ...PERIODOS], linhas)
-  }
   async function encerrar() {
     setEstado('apagando')
     const ok = await actions.encerrarAno(itens, ano)
@@ -124,7 +108,7 @@ function Encerramento({ data, actions, perfil }) {
     <div className="card" style={{ borderColor: 'var(--insuficiente)' }}>
       <h3>Encerrar ano letivo</h3>
       <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, margin: '8px 0 16px' }}>
-        Guarda um backup e apaga as turmas do ano, com alunos, registros e recuperações, para começar o próximo. Os critérios e os
+        Guarda um backup e apaga as turmas do ano, com os alunos, para começar o próximo. Os critérios e os
         usuários são mantidos.
       </p>
       {estado === 'erro' && (
@@ -154,20 +138,15 @@ function Encerramento({ data, actions, perfil }) {
             </div>
           </div>
           <p style={{ fontSize: 14, marginBottom: 16 }}>
-            Serão apagados: <strong>{itens.turmas.length} turma(s), {itens.alunos.length} aluno(s) e {itens.registros.length} registro(s)</strong>
+            Serão apagados: <strong>{itens.turmas.length} turma(s) e {itens.alunos.length} aluno(s)</strong>
             {mestre && escopo === 'todas' && ', de todos os professores'}.
           </p>
 
-          <p style={{ fontWeight: 600, fontSize: 14, marginBottom: 8 }}>1. Baixe os arquivos</p>
+          <p style={{ fontWeight: 600, fontSize: 14, marginBottom: 8 }}>1. Baixe o backup</p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
             <button className="btn btn-primary" onClick={baixarBackup}>⭳ Backup geral (obrigatório)</button>
-            <button className="btn btn-ghost" onClick={baixarNotas}>⭳ Notas finais em planilha</button>
           </div>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 16 }}>
-            {backupDe && !backupOk
-              ? 'Os dados mudaram depois do backup. Baixe de novo.'
-              : 'A planilha permite consultar as notas depois, sem restaurar o backup.'}
-          </p>
+          {backupDe && !backupOk && <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>Os dados mudaram depois do backup. Baixe de novo.</p>}
 
           <p style={{ fontWeight: 600, fontSize: 14, marginBottom: 8 }}>2. Confirme</p>
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12, color: 'var(--text)' }}>

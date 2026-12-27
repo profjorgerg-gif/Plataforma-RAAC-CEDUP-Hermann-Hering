@@ -139,9 +139,6 @@ export async function editarTurma(id, { nome, disciplina, professor, emailProfes
     ano,
   })
 }
-export async function salvarFechamento(turma, chave, data) {
-  await updateDoc(doc(db, 'turmas', turma.id), { fechamentos: { ...(turma.fechamentos || {}), [chave]: data } })
-}
 export async function excluirTurma(id, perfil) {
   await excluirRelacionados(id, perfil)
   await deleteDoc(doc(db, 'turmas', id))
@@ -183,38 +180,6 @@ export async function moverAluno(alunoAtual, novaTurmaId, novoProfessorUid) {
   })
 }
 
-// ---------- registros ----------
-export async function salvarRegistro(reg, professorUid) {
-  await setDoc(doc(db, 'registros', uid('reg')), { ...reg, professorUid })
-}
-export async function salvarRegistrosEmLote(alunoIds, base, professorUid) {
-  const batch = writeBatch(db)
-  alunoIds.forEach((alunoId) => batch.set(doc(db, 'registros', uid('reg')), { alunoId, ...base, professorUid }))
-  await batch.commit()
-}
-export async function excluirRegistro(id) {
-  await deleteDoc(doc(db, 'registros', id))
-}
-
-// ---------- observações do período ----------
-export async function salvarObservacoes(chave, existenteId, observacoes, outros, professorUid) {
-  if (existenteId) {
-    await updateDoc(doc(db, 'observacoesPeriodo', existenteId), { observacoes, outros })
-  } else {
-    await setDoc(doc(db, 'observacoesPeriodo', uid('obs')), { ...chave, observacoes, outros, professorUid })
-  }
-}
-
-// Pontos do Plano de Melhoria: ficam no mesmo documento das observações do
-// período, para não exigir coleção (nem regra de segurança) nova.
-export async function salvarPlano(chave, existenteId, planoPontos, professorUid) {
-  if (existenteId) {
-    await updateDoc(doc(db, 'observacoesPeriodo', existenteId), { planoPontos })
-  } else {
-    await setDoc(doc(db, 'observacoesPeriodo', uid('obs')), { ...chave, observacoes: [], outros: '', planoPontos, professorUid })
-  }
-}
-
 // ---------- critérios (mestre) ----------
 async function patchConfig(patch) {
   await setDoc(doc(db, ...CONFIG_PATH), patch, { merge: true })
@@ -232,13 +197,12 @@ export async function restaurarSituacoesPadrao() {
 }
 
 // ---------- dados de exemplo (tela Painel, quando vazia) ----------
-export async function carregarDemoNoFirestore(turma, alunos, registros, professorUid) {
+export async function carregarDemoNoFirestore(turma, alunos, professorUid) {
   await setDoc(doc(db, 'turmas', turma.id), {
     nome: turma.nome,
     disciplina: turma.disciplina,
     professor: turma.professor,
     ano: turma.ano,
-    fechamentos: turma.fechamentos || {},
     professorUid,
   })
   const batchAlunos = writeBatch(db)
@@ -247,12 +211,6 @@ export async function carregarDemoNoFirestore(turma, alunos, registros, professo
     batchAlunos.set(doc(db, 'alunos', id), { ...resto, professorUid })
   })
   await batchAlunos.commit()
-  const batchRegs = writeBatch(db)
-  registros.forEach((r) => {
-    const { id, ...resto } = r
-    batchRegs.set(doc(db, 'registros', id), { ...resto, professorUid })
-  })
-  await batchRegs.commit()
 }
 
 // ---------- encerramento do ano letivo ----------

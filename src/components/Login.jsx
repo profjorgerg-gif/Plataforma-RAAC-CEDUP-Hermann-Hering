@@ -11,7 +11,7 @@ const CRITERIOS_INICIO = [
 ]
 const PASSOS = [
   ['Conhecer', 'O professor apresenta os critérios e entrega a folha individual.'],
-  ['Registrar', 'Cada intercorrência é lançada com a ciência do aluno.'],
+  ['Registrar', 'Cada intercorrência é anotada na folha, com a ciência do aluno.'],
   ['Autoavaliar', 'O aluno avalia a própria conduta nos quatro critérios.'],
   ['Conversar', 'O professor dá a devolutiva e define metas com o aluno.'],
   ['Recuperar', 'O Plano de Melhoria pode elevar a nota do trimestre.'],
@@ -47,7 +47,7 @@ export default function Login() {
           </div>
           <h1>Plataforma RAAC</h1>
           <p className="ini-lema">
-            Registro e acompanhamento da autoavaliação do estudante: todos começam o trimestre com nota 10, e cada atitude conta.
+            Turmas, folhas individuais e materiais da autoavaliação do estudante: todos começam o trimestre com nota 10, e cada atitude conta.
           </p>
           <ul className="ini-criterios">
             {CRITERIOS_INICIO.map(([nome, texto]) => (

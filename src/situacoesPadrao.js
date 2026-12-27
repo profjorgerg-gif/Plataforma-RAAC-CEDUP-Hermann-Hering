@@ -22,17 +22,7 @@ export const SITUACOES_PADRAO = [
   { codigo: '4.3', criterio: 'comprometimento', label: 'Recusa em realizar atividade em aula', desconto: 1.0, reincidenciaDe: null },
 ]
 
-export const OBSERVACOES_OPCOES = [
-  'Evoluiu significativamente neste período.',
-  'Necessita melhorar organização e responsabilidade.',
-  'Deve aprimorar frequência e pontualidade.',
-  'Precisa desenvolver postura adequada em sala.',
-  'Demonstrou ótimo engajamento e compromisso.',
-]
-
-// Regras do Projeto RAAC 2027. Valem a partir deste ano letivo; as notas de
-// anos anteriores continuam calculadas como antes (soma simples dos descontos).
-export const ANO_REGRAS_NOVAS = 2027
+// Regras do Projeto RAAC 2027, impressas na folha.
 export const LIMITE_POR_CRITERIO = 4.0
 // Parte 1 da recuperação: pontuação máxima de cada pergunta do Plano de Melhoria.
 export const PLANO_PERGUNTAS = [
@@ -44,5 +34,3 @@ export const PLANO_PERGUNTAS = [
 
 export const PERIODOS = ['1º Trimestre', '2º Trimestre', '3º Trimestre']
 
-// Abaixo desse valor, o aluno entra na lista de "atenção" na tela de Avaliação RAAC.
-export const NOTA_ALERTA = 6.0

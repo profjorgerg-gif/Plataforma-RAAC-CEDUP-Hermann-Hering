@@ -14,7 +14,7 @@ export default function Criterios({ data, actions, perfil }) {
       <div className="page-head">
         <div>
           <h1>Critérios & Configurações</h1>
-          <div className="sub">Tabela de descontos usada nos registros</div>
+          <div className="sub">Tabela de descontos impressa nas folhas individuais</div>
         </div>
       </div>
 
@@ -29,7 +29,7 @@ export default function Criterios({ data, actions, perfil }) {
               <button
                 className="btn btn-ghost btn-sm"
                 onClick={() => {
-                  if (window.confirm('Restaurar a tabela de critérios para os valores padrão? Suas alterações na tabela serão perdidas (os registros já lançados não são afetados).')) {
+                  if (window.confirm('Restaurar a tabela de critérios para os valores padrão? Suas alterações na tabela serão perdidas (as folhas já impressas não mudam).')) {
                     actions.restaurarSituacoesPadrao()
                   }
                 }}
@@ -86,7 +86,7 @@ export default function Criterios({ data, actions, perfil }) {
                       <button
                         className="btn btn-sm btn-danger"
                         onClick={() => {
-                          if (window.confirm('Excluir esta situação da tabela de critérios? Registros já lançados com ela são mantidos no histórico.')) {
+                          if (window.confirm('Excluir esta situação da tabela de critérios? Ela deixa de sair nas próximas folhas.')) {
                             actions.excluirSituacao(s.codigo)
                           }
                         }}
