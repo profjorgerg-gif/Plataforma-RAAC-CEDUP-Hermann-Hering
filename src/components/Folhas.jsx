@@ -6,8 +6,8 @@ import bandeira from '../assets/bandeira-sc.png'
 import logo from '../assets/logo-cedup.jpeg'
 
 const n1 = (v) => Number(v).toFixed(1).replace('.', ',')
-const LINHAS = 10
-const MAX_LINHAS = 20
+const LINHAS = 8
+const MAX_LINHAS = 12
 
 // Folha Individual RAAC (frente e verso), igual ao documento do projeto.
 export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
@@ -192,29 +192,55 @@ function Assinaturas() {
   )
 }
 
+// Parte destacável no pé do verso: assinada pelo aluno, fica com o professor.
+function Recibo({ aluno, turma, periodo, ano, res }) {
+  const fechada = res && res.fechamento
+  const recuperou = res && res.notaRec !== null
+  return (
+    <div className="f-recibo">
+      <small>Corte aqui. O recibo assinado fica com o professor.</small>
+      <h2>RECIBO DE ENTREGA DA AVALIAÇÃO – RAAC {ano}</h2>
+      <p><b>Aluno(a):</b> {aluno.nome} &nbsp; <b>Matrícula:</b> {aluno.matricula || '____________'} &nbsp; <b>Turma:</b> {turma.nome}</p>
+      <p>
+        <b>Disciplina:</b> {turma.disciplina} &nbsp; <b>Período:</b> {periodo} &nbsp; <b>Nota RAAC:</b> {fechada ? n1(res.notaRaac) : '______'} &nbsp;{' '}
+        <b>Recuperação:</b> {recuperou ? n1(res.notaRec) : '______'} &nbsp; <b>Nota final:</b> {recuperou ? n1(res.notaFinal) : '______'}
+      </p>
+      <p>
+        Recebi esta avaliação e conferi a nota final. Estou ciente de que devo guardá-la e apresentá-la se pedir revisão. Sem ela, o pedido
+        será analisado somente pelos registros do professor, e a nota lançada será mantida se eles não indicarem erro.
+      </p>
+      <p className="f-rec-ass"><span><b>Data:</b> ____/____/{ano}</span><span><b>Assinatura do aluno(a):</b> <i /></span></p>
+    </div>
+  )
+}
+
 function Identificacao({ aluno, turma, periodo }) {
   return (
-    <table className="f-id">
+    <>
+    <table className="f-id f-id1">
       <tbody>
         <tr>
-          <td><b>Aluno(a):</b> {aluno.nome}</td>
+          <td style={{ width: '60%' }}><b>Aluno(a):</b> {aluno.nome}</td>
           <td><b>Matrícula:</b> {aluno.matricula}</td>
           <td><b>Turma:</b> {turma.nome}</td>
         </tr>
+      </tbody>
+    </table>
+    <table className="f-id">
+      <tbody>
         <tr>
           <td><b>Disciplina:</b> {turma.disciplina}</td>
-          <td colSpan={2}><b>Professor(a):</b> {turma.professor}</td>
-        </tr>
-        <tr>
-          <td colSpan={3}>
+          <td><b>Professor(a):</b> {turma.professor}</td>
+          <td style={{ whiteSpace: 'nowrap' }}>
             <b>Trimestre:</b>
             {PERIODOS.map((p) => (
-              <span key={p} style={{ marginLeft: '5mm' }}>( {p === periodo ? 'X' : '\u00a0\u00a0'} ) {p.split(' ')[0]}</span>
+              <span key={p} style={{ marginLeft: '1.5mm' }}>({p === periodo ? 'X' : '\u00a0\u00a0'}) {p.split(' ')[0]}</span>
             ))}
           </td>
         </tr>
       </tbody>
     </table>
+    </>
   )
 }
 
@@ -223,7 +249,7 @@ function Frente({ data, aluno, turma, periodo, ano, preenchida }) {
   const cronologicos = preenchida ? res.antes.slice().reverse() : []
   const regs = cronologicos.slice(0, MAX_LINHAS)
   const total = Math.max(LINHAS, regs.length)
-  const altura = `${74 / total}mm`
+  const altura = `${56 / total}mm`
   return (
     <section className="folha">
       <Cabecalho />
@@ -259,8 +285,9 @@ function Frente({ data, aluno, turma, periodo, ano, preenchida }) {
         </tbody>
       </table>
       <p className="f-nota">
-        {cronologicos.length > MAX_LINHAS && `Mais ${cronologicos.length - MAX_LINHAS} registro(s) no relatório individual. `}
-        Se o aluno se recusar a assinar, anotar “recusou-se a assinar” no campo dele e colher a assinatura da testemunha.
+        {cronologicos.length > MAX_LINHAS
+          ? `Mais ${cronologicos.length - MAX_LINHAS} registro(s) no relatório individual, já somados na nota.`
+          : 'Se o aluno se recusar a assinar, anotar “recusou-se a assinar” no campo dele e colher a assinatura da testemunha.'}
       </p>
       <table className="f-fech">
         <thead>
@@ -300,7 +327,7 @@ function Verso({ data, aluno, turma, periodo, ano, preenchida }) {
       </div>
       <Cabecalho />
       <h1>Folha Individual RAAC {ano} – Autoavaliação e Plano de Melhoria</h1>
-      <p className="f-quem"><b>{aluno.nome}</b> · Matrícula {aluno.matricula || '______'} · {turma.nome} · {turma.disciplina} · {periodo}</p>
+      <p className="f-quem" style={aluno.nome.length + turma.nome.length + turma.disciplina.length > 60 ? { fontSize: '8.5pt' } : null}><b>{aluno.nome}</b> · Matrícula {aluno.matricula || '______'} · {turma.nome} · {turma.disciplina} · {periodo}</p>
       <table className="f-auto">
         <thead>
           <tr><th colSpan={5}>MINHA AUTOAVALIAÇÃO (todos preenchem; não altera a nota)</th></tr>
@@ -345,10 +372,13 @@ function Verso({ data, aluno, turma, periodo, ano, preenchida }) {
             <td><b>Recuperação:</b> {rec && rec.nota !== null ? n1(rec.nota) : '____'} / 10,0</td>
             <td><b>Nota final*:</b> {rec && rec.nota !== null ? n1(res.notaFinal) : '______'}</td>
           </tr>
+          <tr className="alta">
+            <td colSpan={2} style={{ fontSize: '9.5pt' }}>* Prevalece a maior nota entre a RAAC e a recuperação.</td>
+            <td colSpan={2}><b>Professor(a):</b> _________________________</td>
+          </tr>
         </tbody>
       </table>
-      <p className="f-nota">* Prevalece a maior nota entre a RAAC e a recuperação paralela.</p>
-      <Assinaturas />
+      <Recibo aluno={aluno} turma={turma} periodo={periodo} ano={ano} res={preenchida ? res : null} />
     </section>
   )
 }

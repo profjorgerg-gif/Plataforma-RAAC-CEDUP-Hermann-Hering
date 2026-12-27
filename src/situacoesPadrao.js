@@ -36,10 +36,10 @@ export const ANO_REGRAS_NOVAS = 2027
 export const LIMITE_POR_CRITERIO = 4.0
 // Parte 1 da recuperação: pontuação máxima de cada pergunta do Plano de Melhoria.
 export const PLANO_PERGUNTAS = [
-  { titulo: 'O que ocorreu?', texto: 'Descreva suas intercorrências. Se não houve nenhuma, indique um aspecto da sua conduta que pode melhorar.', max: 1, linhas: 2 },
+  { titulo: 'O que ocorreu?', texto: 'Descreva suas intercorrências ou um aspecto da conduta a melhorar.', max: 1, linhas: 2 },
   { titulo: 'O que isso causou?', texto: 'Explique as consequências para você e para a turma.', max: 1, linhas: 2 },
   { titulo: 'O que farei diferente nas próximas duas semanas?', texto: 'Assuma ao menos dois compromissos.', max: 2, linhas: 3 },
-  { titulo: 'Como vou me organizar para cumprir?', texto: 'Cite ações, horários, lembretes ou apoio de que precisa.', max: 1, linhas: 2 },
+  { titulo: 'Como vou me organizar para cumprir?', texto: 'Cite ações, lembretes ou apoio.', max: 1, linhas: 2 },
 ]
 
 export const PERIODOS = ['1º Trimestre', '2º Trimestre', '3º Trimestre']
