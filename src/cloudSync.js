@@ -185,6 +185,9 @@ export async function importarAlunos(rows, turmaId, professorUid) {
 export async function excluirAluno(id) {
   await deleteDoc(doc(db, 'alunos', id))
 }
+export async function marcarSemFolha(id, semFolha) {
+  await updateDoc(doc(db, 'alunos', id), { semFolha })
+}
 export async function moverAluno(alunoAtual, novaTurmaId, novoProfessorUid) {
   if (alunoAtual.turmaId === novaTurmaId) return
   const origemId = alunoAtual.turmaOrigemId || alunoAtual.turmaId

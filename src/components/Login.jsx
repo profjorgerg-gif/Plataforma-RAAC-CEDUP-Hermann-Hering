@@ -12,9 +12,9 @@ const CRITERIOS_INICIO = [
 const PASSOS = [
   ['Conhecer', 'O professor apresenta os critérios e entrega a folha individual.'],
   ['Registrar', 'Cada intercorrência é anotada na folha, com a ciência do aluno.'],
-  ['Autoavaliar', 'O aluno avalia a própria conduta e escreve o Plano de Melhoria.'],
+  ['Autoavaliar', 'O aluno avalia a própria conduta, e o professor marca o que ele tem que melhorar.'],
   ['Conferir', 'O aluno recebe a folha com a 1ª nota, confere e assina.'],
-  ['Recuperar', 'Duas semanas de plano para alcançar uma nota melhor.'],
+  ['Recuperar', 'Duas semanas para cumprir o Plano de Melhoria e alcançar uma nota melhor.'],
 ]
 
 export default function Login() {

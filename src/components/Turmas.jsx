@@ -387,6 +387,12 @@ function TurmaDetail({ data, ui, patchUi, actions, turma, alunosDaTurma }) {
                     <tr key={a.id}>
                       <td>
                         {a.nome}
+                        {a.semFolha && (
+                          <>
+                            <br />
+                            <span className="badge neutro" style={{ marginTop: 4 }}>Fora da RAAC: a folha não é impressa</span>
+                          </>
+                        )}
                         {turmaOrigemId(a) !== a.turmaId && (
                           <>
                             <br />
@@ -419,6 +425,14 @@ function TurmaDetail({ data, ui, patchUi, actions, turma, alunosDaTurma }) {
                             ))}
                           </select>
                         )}
+                        <button
+                          className="btn btn-sm btn-ghost"
+                          style={{ marginRight: 6 }}
+                          title="Para aluno com outro tipo de avaliação, como o do AEE"
+                          onClick={() => actions.marcarSemFolha(a.id, !a.semFolha)}
+                        >
+                          {a.semFolha ? 'Incluir na RAAC' : 'Tirar da RAAC'}
+                        </button>
                         <button
                           className="btn btn-sm btn-danger"
                           onClick={() => {

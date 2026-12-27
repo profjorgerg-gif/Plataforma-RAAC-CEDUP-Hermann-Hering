@@ -79,8 +79,8 @@ function Ano({ ano, salvo, actions, podeEditar }) {
             </div>
             {r && (
               <p style={{ fontSize: 13.5 }}>
-                Entrega da 1ª nota e do plano: <strong>{fmtData(r.entrega1)}</strong>. Recuperação: 1ª semana até <strong>{fmtData(r.semana1)}</strong>, 2ª
-                semana até <strong>{fmtData(r.semana2)}</strong>. Entrega da 2ª nota: a partir de <strong>{fmtData(r.entrega2)}</strong>.
+                Entrega da 1ª nota e do plano: <strong>{fmtData(r.entrega1)}</strong>. Recuperação: até <strong>{fmtData(r.semana2)}</strong>. Entrega da 2ª nota:
+                a partir de <strong>{fmtData(r.entrega2)}</strong>.
               </p>
             )}
             {avisosDoTrimestre(t).map((a) => (

@@ -59,6 +59,11 @@ function diaDeAula(iso, passo) {
   while (motivoSemAula(dia)) dia = somarDias(dia, passo)
   return dia
 }
+export function somarDiasUteis(iso, dias) {
+  let dia = iso
+  for (let i = 0; i < dias; i++) dia = diaDeAula(somarDias(dia, 1), 1)
+  return dia
+}
 // 25 dias antes do prazo das notas (ou do fim do trimestre, sem prazo definido);
 // se não houver aula nesse dia, volta para o dia de aula anterior.
 export function sugerirFechamento({ notas, fim }) {
@@ -79,9 +84,9 @@ export function avisosDoTrimestre({ inicio, fim, notas, fechamento }) {
   if (inicio && fim && fim <= inicio) avisos.push('O fim do trimestre está antes do início.')
   if (inicio && fechamento && fechamento <= inicio) avisos.push('O fechamento está antes do início do trimestre.')
   if (fechamento && motivoSemAula(fechamento)) avisos.push(`O fechamento cai em dia sem aula: ${motivoSemAula(fechamento)}.`)
-  // entrega da 2ª nota + 48 horas de revisão precisam caber antes do limite
-  if (limite && fechamento && limite < somarDias(datasDasEtapas(fechamento).entrega2, 2))
-    avisos.push(`O fechamento está muito perto ${notas ? 'do prazo das notas' : 'do fim do trimestre'}: não sobram as 48 horas de revisão depois da 2ª nota.`)
+  // entrega da 2ª nota + 2 dias úteis de revisão precisam caber antes do limite
+  if (limite && fechamento && limite < somarDiasUteis(datasDasEtapas(fechamento).entrega2, 2))
+    avisos.push(`O fechamento está muito perto ${notas ? 'do prazo das notas' : 'do fim do trimestre'}: não sobram os 2 dias úteis de revisão depois da 2ª nota.`)
   return avisos
 }
 

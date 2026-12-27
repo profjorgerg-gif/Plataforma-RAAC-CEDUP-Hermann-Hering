@@ -8,9 +8,9 @@ Assiduidade, Atitude e Comprometimento) do CEDUP Hermann Hering — React + Fire
 - Primeiro acesso: o professor informa nome completo e e-mail institucional uma única vez (`usuarios/{uid}`)
 - Turma nova a partir do PDF: nome da turma, disciplina e alunos vêm da lista; o professor vem do cadastro
   e o ano letivo, do calendário
-- Inclusão, exclusão e troca de aluno de turma
+- Inclusão, exclusão e troca de aluno de turma; aluno com outro tipo de avaliação (AEE) fica na turma sem folha impressa
 - Impressão por turma, com os dados do aluno e o e-mail do professor: 2 folhas por aluno,
-  frente e verso. Folha do aluno (1ª nota; autoavaliação, plano e 2ª nota) e folha do
+  frente e verso. Folha do aluno (1ª nota; autoavaliação, compromissos do plano e 2ª nota) e folha do
   professor (recibo da 1ª etapa; registros da recuperação e recibo da 2ª etapa)
 - Calendário letivo (2027 já preenchido em `src/calendarioPadrao.js`): datas dos trimestres, prazo das notas, fechamento e recuperação,
   que saem impressas nas folhas
@@ -20,6 +20,12 @@ Assiduidade, Atitude e Comprometimento) do CEDUP Hermann Hering — React + Fire
   (os arquivos `-geral` não trazem nome nem e-mail e são mostrados aos demais professores)
 - Encerramento do ano letivo: backup obrigatório e limpeza das turmas
 - Backup manual (exportar/restaurar), no menu Backup
+
+## Regras da nota (Portaria SED nº 874/2025)
+
+- 1ª nota = 10,0 − pontos dos registros. 2ª nota = 10,0 − compromissos não cumpridos (1,0 cada) − novos
+  registros − 3,0 se a folha não for apresentada. Mínima 1,0; prevalece a maior; nada passa ao trimestre seguinte.
+- Os compromissos do Plano de Melhoria estão em `src/situacoesPadrao.js` (`COMPROMISSOS`).
 
 ## Registros e notas
 

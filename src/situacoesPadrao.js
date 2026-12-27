@@ -22,14 +22,27 @@ export const SITUACOES_PADRAO = [
   { codigo: '4.3', criterio: 'comprometimento', label: 'Recusa em realizar atividade em aula', desconto: 1.0, reincidenciaDe: null },
 ]
 
-// Regras do Projeto RAAC 2027, impressas na folha.
-export const LIMITE_POR_CRITERIO = 4.0
-// Parte 1 da recuperação: pontuação máxima de cada pergunta do Plano de Melhoria.
-export const PLANO_PERGUNTAS = [
-  { titulo: 'O que ocorreu?', texto: 'Descreva suas intercorrências ou um aspecto da conduta a melhorar.', max: 1, linhas: 2 },
-  { titulo: 'O que isso causou?', texto: 'Explique as consequências para você e para a turma.', max: 1, linhas: 2 },
-  { titulo: 'O que farei diferente nas próximas duas semanas?', texto: 'Assuma ao menos dois compromissos.', max: 2, linhas: 3 },
-  { titulo: 'Como vou me organizar para cumprir?', texto: 'Cite ações, lembretes ou apoio.', max: 1, linhas: 2 },
+// Nome curto de cada situação padrão, para a tabela caber na folha.
+export const SITUACOES_CURTAS = {
+  'Falta de material': 'Falta de material',
+  'Atividade sem nota não entregue': 'Atividade* não entregue',
+  'Chegada tardia': 'Chegada tardia',
+  'Saída da sala sem autorização': 'Saída sem autorização',
+  'Comportamento inadequado/indisciplina': 'Indisciplina',
+  'Falta de uso de uniforme': 'Falta de uniforme',
+  'Fora do espelho de classe': 'Fora do espelho',
+  'Uso de celular em sala (primeira vez)': 'Celular, primeira vez',
+  'Uso de celular (cada reincidência)': 'Celular, reincidência',
+  'Recusa em realizar atividade em aula': 'Recusa de atividade',
+}
+
+// Plano de Melhoria: o professor marca o que o aluno tem que melhorar. Cada compromisso vale 1,0.
+export const COMPROMISSOS = [
+  { criterio: 'Responsabilidade', itens: ['Manter o seu material em dia e organizado.', 'Apresentar o caderno organizado e em dia, quando solicitado.', 'Regularizar as atividades pendentes.'] },
+  { criterio: 'Assiduidade', itens: ['Cumprir o horário de chegada e de saída.', 'Recuperar os conteúdos atrasados.'] },
+  { criterio: 'Atitude', itens: ['Respeitar os colegas, o professor e as regras da sala.', 'Usar o uniforme e ocupar o seu lugar no espelho de classe.'] },
+  { criterio: 'Comprometimento', itens: ['Manter o celular guardado durante a aula.', 'Participar da aula com atenção e interesse.', 'Concluir em aula as atividades propostas.'] },
+  { criterio: 'Outro', itens: ['________________________________________'] },
 ]
 
 export const PERIODOS = ['1º Trimestre', '2º Trimestre', '3º Trimestre']

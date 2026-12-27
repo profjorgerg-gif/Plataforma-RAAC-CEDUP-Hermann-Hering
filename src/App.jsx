@@ -269,6 +269,15 @@ export default function App() {
     }
     notify('Aluno excluído.')
   }
+  // Aluno com outro tipo de avaliação: continua na turma, mas a folha não é impressa.
+  function marcarSemFolha(id, semFolha) {
+    if (firebaseAtivo) {
+      cloud.marcarSemFolha(id, semFolha).catch(avisarErro)
+    } else {
+      setData((d) => ({ ...d, alunos: d.alunos.map((a) => (a.id === id ? { ...a, semFolha } : a)) }))
+    }
+    notify(semFolha ? 'A folha deste aluno não será impressa.' : 'O aluno voltou para a RAAC.')
+  }
   function moverAluno(alunoId, novaTurmaId) {
     const aluno = data.alunos.find((a) => a.id === alunoId)
     if (!aluno || aluno.turmaId === novaTurmaId) return
@@ -420,6 +429,7 @@ export default function App() {
     importarAlunos,
     excluirAluno,
     moverAluno,
+    marcarSemFolha,
     salvarSituacao,
     excluirSituacao,
     restaurarSituacoesPadrao,

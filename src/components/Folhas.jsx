@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CRITERIOS, PERIODOS, PLANO_PERGUNTAS, LIMITE_POR_CRITERIO } from '../situacoesPadrao'
+import { CRITERIOS, PERIODOS, COMPROMISSOS, SITUACOES_CURTAS } from '../situacoesPadrao'
 import { datasDasEtapas, datasDoTrimestre, emailInstitucional, fmtData } from '../utils'
 import bandeira from '../assets/bandeira-sc.png'
 import logo from '../assets/logo-cedup.jpeg'
 
 const n1 = (v) => Number(v).toFixed(1).replace('.', ',')
-const LINHAS = 9
+const LINHAS = 13
 // abre o manual na página dos formulários com setas
-const COMO_PREENCHER = `${import.meta.env.BASE_URL}materiais/raac-manual-do-professor.pdf#page=11`
+const COMO_PREENCHER = `${import.meta.env.BASE_URL}materiais/raac-manual-do-professor.pdf#page=10`
 
 // Folha Individual RAAC (frente e verso), igual ao documento do projeto.
 export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
@@ -21,7 +21,8 @@ export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
   const chaveAjuste = `${turma ? turma.id : ''}|${ui.periodo}|${ui.ano}`
   const fechamento = ajuste && ajuste.chave === chaveAjuste ? ajuste.dia : doCalendario
   const [imprimindo, setImprimindo] = useState(false)
-  const escolhidos = useMemo(() => alunos.filter((a) => !desmarcados.includes(a.id)), [alunos, desmarcados])
+  const comFolha = alunos.filter((a) => !a.semFolha)
+  const escolhidos = useMemo(() => alunos.filter((a) => !a.semFolha && !desmarcados.includes(a.id)), [alunos, desmarcados])
 
   // Monta as folhas só na hora de imprimir e limpa tudo depois.
   useEffect(() => {
@@ -130,22 +131,23 @@ export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10 }}>
           <input
             type="checkbox"
-            checked={alunos.length > 0 && escolhidos.length === alunos.length}
+            checked={comFolha.length > 0 && escolhidos.length === comFolha.length}
             onChange={(e) => setDesmarcados(e.target.checked ? [] : alunos.map((a) => a.id))}
           />
-          Todos os alunos ({alunos.length})
+          Todos os alunos ({comFolha.length})
         </label>
         <div className="folhas-alunos">
           {alunos.map((a) => (
             <label key={a.id}>
               <input
                 type="checkbox"
-                checked={!desmarcados.includes(a.id)}
+                disabled={Boolean(a.semFolha)}
+                checked={!a.semFolha && !desmarcados.includes(a.id)}
                 onChange={() => setDesmarcados((d) => (d.includes(a.id) ? d.filter((x) => x !== a.id) : [...d, a.id]))}
               />
               <span>
                 {a.nome}
-                {!a.matricula && <em> (sem matrícula)</em>}
+                {a.semFolha ? <em> (fora da RAAC)</em> : !a.matricula && <em> (sem matrícula)</em>}
               </span>
             </label>
           ))}
@@ -202,65 +204,120 @@ function Cabecalho() {
 const P_ = '(\u00a0\u00a0\u00a0\u00a0)'
 const LINHA_EMAIL = '______________________________'
 
+function BaseLegal({ children }) {
+  return <p className="f-lei"><b>Base legal:</b> {children}</p>
+}
+
 function Ciente({ ano }) {
   return (
     <>
       <p className="f-rec-ass"><span style={{ flex: 'none', whiteSpace: 'nowrap' }}><b>Ciente em</b> ____/____/{ano}, às ____h____</span><span><b>Aluno(a):</b> <i /></span></p>
-      <p className="f-rec-ass"><span style={{ flex: 'none' }}><b>Testemunha</b> (se o aluno se recusar a assinar):</span><span><i /></span></p>
+      <p className="f-rec-ass f-coord"><span style={{ flex: 'none' }}><b>Coordenação</b> (se o aluno se recusar a assinar):</span><span><i /></span></p>
     </>
   )
 }
+
 function Controle({ ano, nota }) {
   return (
-    <table>
+    <table className="f-ctl">
       <thead><tr><th colSpan={3}>CONTROLE DO PROFESSOR</th></tr></thead>
       <tbody>
-        <tr className="alta"><td style={{ width: '42%' }}>{P_} {nota} lançada no Professor On-line</td><td>Data: ____/____/{ano}</td><td style={{ width: '24%' }}>Rubrica:</td></tr>
+        <tr className="alta"><td style={{ width: '42%' }}>{P_} {nota} lançada no Professor On-line</td><td>Data: ____/____/{ano}</td><td style={{ width: '26%' }}>Rubrica:</td></tr>
         <tr className="alta"><td>{P_} Revisão pedida em ____/____</td><td>Nota após a revisão: ______</td><td>Rubrica:</td></tr>
       </tbody>
     </table>
   )
 }
 
-// Folha do professor, frente: ciência da 1ª nota e do plano entregue.
-function Recibo1({ aluno, turma, periodo, ano }) {
+const TOTAL_ITENS = COMPROMISSOS.reduce((n, g) => n + g.itens.length, 0)
+
+// Os itens do Plano de Melhoria, por número, para o professor marcar nos recibos.
+function GradeDoPlano({ titulo, linhas }) {
+  const colunas = Array.from({ length: TOTAL_ITENS }, (_, i) => i + 1)
+  return (
+    <table className="f-grade">
+      <colgroup><col style={{ width: '15%' }} />{colunas.map((n) => <col key={n} />)}</colgroup>
+      <thead><tr><th colSpan={TOTAL_ITENS + 1}>{titulo}</th></tr></thead>
+      <tbody>
+        <tr><td><b>Critério</b></td>{COMPROMISSOS.map((g) => <td key={g.criterio} className="c" colSpan={g.itens.length}><b>{g.criterio}</b></td>)}</tr>
+        <tr><td><b>Item</b></td>{colunas.map((n) => <td key={n} className="c f-num"><b>{n}</b></td>)}</tr>
+        {linhas.map((l) => (
+          <tr key={l} className="f-marca"><td><b>{l}</b></td>{colunas.map((n) => <td key={n} className="c">{P_}</td>)}</tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+// Quadro de cálculo: rótulos em cima e espaço para o número embaixo.
+function Quadro({ titulo, classe, campos }) {
+  return (
+    <table className={`f-quadro ${classe}`}>
+      <thead><tr><th colSpan={campos.length}>{titulo}</th></tr></thead>
+      <tbody>
+        <tr>{campos.map(([a, b, w]) => <td key={a} className="c" style={{ width: w }}>{a}<br />{b}</td>)}</tr>
+        <tr>{campos.map(([a], i) => <td key={a} className={i === campos.length - 1 ? 'c f-final' : 'c'} />)}</tr>
+      </tbody>
+    </table>
+  )
+}
+
+function Registros({ linhas, altura, titulo }) {
+  return (
+    <table className="f-reg">
+      <thead>
+        {titulo && <tr><th colSpan={5}>{titulo}</th></tr>}
+        <tr><th style={{ width: '13%' }}>DATA</th><th style={{ width: '10%' }}>ITEM</th><th style={{ width: '11%' }}>PONTOS</th><th style={{ width: '36%' }}>ASSINATURA DO ALUNO (ciente)</th><th>COORDENAÇÃO (se recusar)</th></tr>
+      </thead>
+      <tbody>{Array.from({ length: linhas }, (_, i) => <tr key={i} style={{ height: altura }}><td /><td /><td /><td /><td /></tr>)}</tbody>
+    </table>
+  )
+}
+
+const periodoDaRecuperacao = (d, ano) => (d ? `${fmtData(d.entrega1).slice(0, 5)} a ${fmtData(d.semana2)}` : `___/___ a ___/___/${ano}`)
+
+// Folha do professor, frente: ciência da 1ª nota e dos compromissos marcados.
+function Recibo1({ aluno, turma, periodo, ano, fechamento }) {
+  const d = datasDasEtapas(fechamento)
   return (
     <section className="folha f-rec">
       <Cabecalho />
-      <h1>RAAC {ano} – Recibo da 1ª Etapa: Avaliação e Plano</h1>
+      <h1>RAAC {ano} – Recibo da 1ª Etapa: Avaliação</h1>
       <p className="f-via">Folha do professor</p>
       <Identificacao aluno={aluno} turma={turma} periodo={periodo} />
-      <table>
-        <thead><tr><th style={{ width: '30%' }}>CRITÉRIO</th><th>ITENS REGISTRADOS (ex.: 2.1, 4.1, 4.2)</th><th style={{ width: '22%' }}>PONTOS</th></tr></thead>
+      <table className="f-itens">
+        <thead><tr><th style={{ width: '27%' }}>CRITÉRIO</th><th>ITENS REGISTRADOS (ex.: 2.1, 4.1, 4.2)</th><th style={{ width: '17%' }}>PONTOS</th></tr></thead>
         <tbody>
           {CRITERIOS.map((c) => (
-            <tr key={c.key} className="alta"><td><b>{c.label}</b></td><td /><td className="c">____ (máx. {n1(LIMITE_POR_CRITERIO)})</td></tr>
+            <tr key={c.key} style={{ height: '6.8mm' }}><td><b>{c.label}</b></td><td /><td className="c">______</td></tr>
           ))}
-          <tr className="alta"><td colSpan={2}>{P_} Sem registros no trimestre</td><td className="c"><b>Total:</b> ______</td></tr>
+          <tr className="alta"><td colSpan={2}>{P_} Sem registros no trimestre <span style={{ float: 'right' }}><b>Total de pontos</b></span></td><td className="c">______</td></tr>
         </tbody>
       </table>
       <table className="f-notas">
-        <thead><tr><th style={{ width: '38%' }}>1ª NOTA: RAAC (10,0 − total)</th><th>PLANO DE MELHORIA ENTREGUE (pontos para a 2ª nota)</th></tr></thead>
-        <tbody><tr><td className="f-final" /><td className="c">1. ____ &nbsp; 2. ____ &nbsp; 3. ____ &nbsp; 4. ____ &nbsp; <b>Total: ____ / 5,0</b></td></tr></tbody>
+        <thead><tr><th>1ª NOTA = 10,0 − total de pontos (nota mínima: 1,0)</th></tr></thead>
+        <tbody><tr><td className="f-final c" /></tr></tbody>
       </table>
-      <div className="f-decl">
-        <h2>Ciência do aluno: 1ª nota e plano</h2>
-        <p className="f-disp">{P_} <b>Nota 10,0:</b> dispensado do plano e da recuperação.</p>
-        <p>Recebi a Folha do Aluno, com a minha avaliação e, se for o caso, o meu Plano de Melhoria. Conferi os registros e a 1ª nota. Estou ciente de que:</p>
+      <GradeDoPlano titulo="PLANO DE MELHORIA: itens marcados na folha do aluno" linhas={['A melhorar']} />
+      <div className="f-decl f-decl1">
+        <h2>Ciência do aluno: 1ª nota</h2>
+        <p>Recebi a Folha do Aluno e conferi os registros e a 1ª nota. Estou ciente de que:</p>
         <ul>
-          <li>devo colar a folha no caderno e cumprir o plano no período de recuperação;</li>
-          <li>a 2ª nota depende do plano e do seu cumprimento, e prevalece a maior das duas;</li>
-          <li>novo registro que não contar na 2ª nota passa para o próximo trimestre;</li>
-          <li>posso pedir revisão da 1ª nota em até 48 horas, pelo e-mail <b>{emailInstitucional(turma) || LINHA_EMAIL}</b>, com foto da frente e do verso da folha.</li>
+          <li>a guarda e a apresentação da folha são de minha responsabilidade;</li>
+          <li><b>se eu perder ou não apresentar a folha</b> no dia marcado, sem justificativa aceita, tenho desconto de <b>3,0 na 2ª nota</b> (1,0 em Responsabilidade, 1,0 em Atitude e 1,0 em Comprometimento); o plano é avaliado por este recibo;</li>
+          <li>em caso de perda ou diferença, valem os registros do professor;</li>
+          <li>devo cumprir, de {periodoDaRecuperacao(d, ano)}, todos os compromissos do Plano de Melhoria marcados acima;</li>
+          <li>posso pedir revisão da 1ª nota em até 2 dias úteis, pelo e-mail <b>{emailInstitucional(turma) || LINHA_EMAIL}</b>, com justificativa por escrito e foto da frente e do verso da folha.</li>
         </ul>
         <Ciente ano={ano} />
       </div>
       <Controle ano={ano} nota="1ª nota" />
+      <BaseLegal>Portaria SED nº 874/2025, art. 7º, § 10 (registro em até 15 dias úteis) e art. 8º (nota de 1,0 a 10,0); PPP do CEDUP, cap. 12 e itens 15.2 e 15.5.</BaseLegal>
     </section>
   )
 }
 
-// Folha do professor, verso: registros da recuperação e ciência da 2ª nota.
+// Folha do professor, verso: registros da recuperação, cumprimento do plano e ciência da 2ª nota.
 function Recibo2({ aluno, turma, periodo, ano, fechamento }) {
   const d = datasDasEtapas(fechamento)
   return (
@@ -269,28 +326,37 @@ function Recibo2({ aluno, turma, periodo, ano, fechamento }) {
       <h1>RAAC {ano} – Recibo da 2ª Etapa: Recuperação</h1>
       <p className="f-via">Folha do professor</p>
       <p className="f-quem"><b>{aluno.nome}</b> · Matrícula {aluno.matricula || '______'} · {turma.nome} · {turma.disciplina} · {periodo}</p>
-      <table className="f-reg">
-        <thead>
-          <tr><th colSpan={5}>REGISTROS DEPOIS DA 1ª NOTA</th></tr>
-          <tr><th style={{ width: '13%' }}>DATA</th><th style={{ width: '9%' }}>ITEM</th><th>ASSINATURA DO ALUNO (ciente)</th><th style={{ width: '23%' }}>TESTEMUNHA (se recusar)</th><th style={{ width: '25%' }}>CONTA EM</th></tr>
-        </thead>
-        <tbody>{Array.from({ length: 5 }, (_, i) => <tr key={i} style={{ height: '7mm' }}><td /><td /><td /><td /><td className="c f-peq">( &nbsp; ) 2ª nota &nbsp;( &nbsp; ) próx. trim.</td></tr>)}</tbody>
-      </table>
-      <table>
-        <thead><tr><th style={{ width: '32%' }}>CUMPRIMENTO DO PLANO</th><th>Nº de registros</th><th>Nenhum (2,5)</th><th>Um (1,5)</th><th>Dois ou mais (0)</th></tr></thead>
-        <tbody>{[1, 2].map((i) => <tr key={i} className="alta"><td><b>{i}ª semana</b>{d ? `, até ${fmtData(d[`semana${i}`]).slice(0, 5)}` : ', até ___/___'}</td><td />{[0, 1, 2].map((k) => <td key={k} className="c">{P_}</td>)}</tr>)}</tbody>
-      </table>
-      <table className="f-notas">
-        <thead><tr><th>PLANO (até 5,0)</th><th>CUMPRIMENTO (até 5,0)</th><th>2ª NOTA: RECUPERAÇÃO</th><th>1ª NOTA: RAAC</th><th>NOTA FINAL*</th></tr></thead>
-        <tbody><tr><td /><td /><td className="f-final" /><td /><td className="f-final" /></tr></tbody>
-      </table>
-      <p className="f-nota">* Prevalece a maior entre a 1ª e a 2ª nota. Marque “2ª nota” se o aluno está em recuperação e o registro é das duas semanas. Se não contar em nenhuma nota, marque “próx. trim.” e copie para a nova folha.</p>
-      <div className="f-decl">
+      <Registros linhas={5} altura="6.5mm" titulo={`NOVOS REGISTROS NO PERÍODO DE RECUPERAÇÃO (${periodoDaRecuperacao(d, ano)})`} />
+      <p className="f-nota" style={{ margin: '0 0 2.5mm' }}>
+        Vale também para quem tirou 10,0 na 1ª nota. Não apresentou a folha, sem justificativa aceita: desconta 3,0 (Responsabilidade, Atitude e Comprometimento, 1,0 cada), e os compromissos são avaliados por este recibo e pelo da 1ª etapa. <b>A mesma ocorrência não desconta duas vezes:</b> se já contou como compromisso não cumprido, não entra na soma dos novos registros.
+      </p>
+      <GradeDoPlano titulo="COMPROMISSOS DO PLANO DE MELHORIA (avalie todos os itens marcados no recibo da 1ª etapa)" linhas={['Cumpriu', 'Não cumpriu']} />
+      <Quadro
+        titulo="1. DESCONTOS"
+        classe="f-desc"
+        campos={[
+          ['Compromissos não', 'cumpridos (1,0 cada)', '25%'],
+          ['Novos registros', '(quadro acima)', '25%'],
+          ['Não apresentou', 'a folha (3,0)', '25%'],
+          ['TOTAL DE', 'DESCONTOS', '25%'],
+        ]}
+      />
+      <Quadro
+        titulo="2. NOTAS (anote também na folha do aluno)"
+        classe="f-nf"
+        campos={[
+          ['2ª NOTA', '(10,0 − total de descontos; mínima 1,0)', '44%'],
+          ['1ª NOTA', '(recibo da 1ª etapa)', '28%'],
+          ['NOTA FINAL', '(a maior)', '28%'],
+        ]}
+      />
+      <div className="f-decl f-decl2">
         <h2>Ciência do aluno: 2ª nota e nota final</h2>
-        <p>Conferi os registros da recuperação, a 2ª nota e a nota final, também anotadas na minha folha. Estou ciente de que posso pedir revisão da 2ª nota em até 48 horas, pelo mesmo e-mail, com foto da frente e do verso. Sem a folha, valem os registros do professor.</p>
+        <p>Conferi os novos registros, a 2ª nota e a nota final (também na minha folha). Posso pedir revisão da 2ª nota em até 2 dias úteis, pelo mesmo e-mail, com justificativa por escrito e foto da frente e do verso da folha.</p>
         <Ciente ano={ano} />
       </div>
       <Controle ano={ano} nota="2ª nota" />
+      <BaseLegal>Portaria SED nº 874/2025, art. 6º (recuperação; vale a maior nota), art. 7º, § 10 (registro até 15 dias úteis) e art. 8º (nota de 1,0 a 10,0).</BaseLegal>
     </section>
   )
 }
@@ -333,54 +399,49 @@ function Frente({ data, aluno, turma, periodo, ano, fechamento }) {
       <p className="f-via">Folha do aluno</p>
       <Identificacao aluno={aluno} turma={turma} periodo={periodo} />
       <table className="f-crit">
-        <thead><tr><th style={{ width: '27%' }}>Critério</th><th>Situação observada</th><th style={{ width: '16%' }}>Desconto</th></tr></thead>
+        <thead><tr>{CRITERIOS.map((c, i) => <th key={c.key} style={{ width: '25%' }}>{i + 1}. {c.label}</th>)}</tr></thead>
         <tbody>
-          {CRITERIOS.map((c, ci) => {
-            const sits = data.situacoes.filter((s) => s.criterio === c.key)
-            return sits.map((s, i) => (
-              <tr key={s.codigo}>
-                {i === 0 && <td rowSpan={sits.length}><b>{ci + 1}. {c.label}</b></td>}
-                <td>{s.codigo} {s.label}</td>
-                <td className="c">−{n1(s.desconto)}</td>
-              </tr>
-            ))
-          })}
+          <tr>
+            {CRITERIOS.map((c) => (
+              <td key={c.key}>
+                {data.situacoes.filter((s) => s.criterio === c.key).map((s) => (
+                  <div key={s.codigo}>{s.codigo} {SITUACOES_CURTAS[s.label] || s.label} (−{n1(s.desconto)})</div>
+                ))}
+              </td>
+            ))}
+          </tr>
         </tbody>
       </table>
-      <p className="f-nota">Cada critério desconta no máximo {n1(LIMITE_POR_CRITERIO)} pontos por trimestre. Situações com justificativa aceita não são registradas.</p>
-      <table className="f-reg">
-        <thead><tr><th style={{ width: '13%' }}>DATA</th><th style={{ width: '10%' }}>ITEM</th><th style={{ width: '11%' }}>PONTOS</th><th style={{ width: '36%' }}>ASSINATURA DO ALUNO (ciente)</th><th>TESTEMUNHA (se recusar)</th></tr></thead>
-        <tbody>
-          {Array.from({ length: LINHAS }, (_, i) => (
-            <tr key={i} style={{ height: '7mm' }}><td /><td /><td /><td /><td /></tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="f-nota">
-        Em caso de recusa, anotar “recusou-se a assinar” no campo do aluno. Assina como testemunha o líder ou o vice-líder da turma; na ausência de ambos, alguém indicado pelo professor (outro aluno, coordenação ou 2º professor).
-      </p>
+      <p className="f-nota" style={{ marginTop: 0 }}>* Atividade que não vale nota. Situações com justificativa aceita não são registradas.</p>
+      <Registros linhas={LINHAS} altura="6mm" />
+      <p className="f-nota">Em caso de recusa, anotar “recusou-se a assinar” no campo do aluno, e a coordenação assina ao lado.</p>
       <table className="f-fech">
         <thead>
           <tr><th colSpan={5}>FECHAMENTO DA 1ª NOTA &nbsp; Data: {fechamento ? fmtData(fechamento) : `___/___/${ano}`}</th></tr>
         </thead>
         <tbody>
           <tr>{CRITERIOS.map((c) => <td key={c.key} className="c"><b>{c.label}</b></td>)}<td className="c"><b>Total de pontos</b></td></tr>
-          <tr className="alta">
-            {CRITERIOS.map((c) => <td key={c.key} className="c">____ (máx. {n1(LIMITE_POR_CRITERIO)})</td>)}
-            <td className="c">______</td>
-          </tr>
+          <tr className="alta">{[...CRITERIOS, { key: 'total' }].map((c) => <td key={c.key} className="c">______</td>)}</tr>
         </tbody>
       </table>
-      <p className="f-res"><b>1ª NOTA (RAAC) = 10,0 − total de pontos = ________</b> &nbsp; (mínimo zero; sem registros, 10,0)</p>
+      <p className="f-res"><b>1ª NOTA (RAAC) = 10,0 − total de pontos = ________</b></p>
+      <p className="f-rev f-min">A nota mínima é 1,0. Nenhuma diferença passa para a recuperação nem para o trimestre seguinte.</p>
       <p className="f-rev">
-        <b>Revisão da nota:</b> pedir em até 48 horas pelo e-mail institucional <b>{emailInstitucional(turma) || LINHA_EMAIL}</b>, com foto da frente e do verso.
+        <b>Revisão da nota:</b> em até 2 dias úteis, por <b>{emailInstitucional(turma) || LINHA_EMAIL}</b>, com justificativa por escrito e foto da frente e do verso.
       </p>
-      <div className="f-ass"><div>Entrega ao aluno (data)</div><div>Assinatura do professor</div></div>
+      <div className="f-ass"><div>Data da entrega</div><div>Professor</div><div>Aluno(a)</div></div>
+      <div className="f-aten">
+        <svg viewBox="0 0 24 22"><path d="M12 1.5L23 20.5H1Z" fill="none" stroke="#000" strokeWidth="1.8" strokeLinejoin="round" /><path d="M12 8v6" stroke="#000" strokeWidth="2.2" /><circle cx="12" cy="17.2" r="1.3" /></svg>
+        <span>
+          <b>ATENÇÃO:</b> a guarda e a apresentação desta folha são de responsabilidade do aluno, e ela faz parte do processo de avaliação. Quem <b>perder ou não apresentar a folha</b> no dia marcado, sem justificativa aceita, tem desconto de <b>3,0 na 2ª nota</b> (1,0 em Responsabilidade, 1,0 em Atitude e 1,0 em Comprometimento). Os compromissos do plano são avaliados pelo recibo do professor. Em caso de perda ou diferença, valem os registros do professor.
+        </span>
+      </div>
+      <BaseLegal>Portaria SED nº 874/2025, art. 8º (nota de 1,0 a 10,0); PPP do CEDUP, cap. 12 (comportamento e assiduidade na avaliação) e itens 15.2 e 15.5 (normas e deveres do estudante); Lei Federal nº 15.100/2025 (celular).</BaseLegal>
     </section>
   )
 }
 
-const NIVEIS = [['Excelente', 'sempre'], ['Bom', 'quase sempre'], ['Regular', 'às vezes'], ['Insuficiente', 'raramente']]
+const NIVEIS = [['Excelente', 'sempre', '14%'], ['Bom', 'quase sempre', '15%'], ['Precisa melhorar', 'às vezes ou raramente', '24%']]
 const FRASES = {
   responsabilidade: 'trago o material e cumpro prazos.',
   assiduidade: 'estou presente e chego no horário.',
@@ -390,6 +451,7 @@ const FRASES = {
 
 function Verso({ aluno, turma, periodo, ano, fechamento }) {
   const d = datasDasEtapas(fechamento)
+  let n = 0
   return (
     <section className="folha f-verso">
       <div className="f-cola">
@@ -400,45 +462,58 @@ function Verso({ aluno, turma, periodo, ano, fechamento }) {
       <p className="f-quem" style={aluno.nome.length + turma.nome.length + turma.disciplina.length > 60 ? { fontSize: '8.5pt' } : null}><b>{aluno.nome}</b> · Matrícula {aluno.matricula || '______'} · {turma.nome} · {turma.disciplina} · {periodo}</p>
       <table className="f-auto">
         <thead>
-          <tr><th colSpan={5}>MINHA AUTOAVALIAÇÃO (todos preenchem; não altera a nota)</th></tr>
+          <tr><th colSpan={4}>MINHA AUTOAVALIAÇÃO (todos preenchem; não altera a nota)</th></tr>
         </thead>
         <tbody>
-          <tr><td className="c"><b>Critério</b></td>{NIVEIS.map(([a, b]) => <td key={a} className="c" style={{ width: '14.5%' }}><b>{a}</b><br />({b})</td>)}</tr>
+          <tr><td className="c"><b>Critério</b></td>{NIVEIS.map(([a, b, w]) => <td key={a} className="c" style={{ width: w }}><b>{a}</b><br />({b})</td>)}</tr>
           {CRITERIOS.map((c) => (
-            <tr key={c.key}><td><b>{c.label}:</b> {FRASES[c.key]}</td>{NIVEIS.map(([a]) => <td key={a} className="c">(&nbsp;&nbsp;&nbsp;&nbsp;)</td>)}</tr>
+            <tr key={c.key} className="alta"><td><b>{c.label}:</b> {FRASES[c.key]}</td>{NIVEIS.map(([a]) => <td key={a} className="c">{P_}</td>)}</tr>
           ))}
         </tbody>
       </table>
-      <table className="f-plano">
-        <thead><tr><th>MEU PLANO DE MELHORIA (escrito em aula; até 5,0 da 2ª nota)</th><th style={{ width: '14%' }}>PONTOS</th></tr></thead>
+      <p className="f-nota"><b>Excelente:</b> marque somente se você não tiver nenhum registro naquele critério.</p>
+      <table className="f-comp">
+        <colgroup><col style={{ width: '17%' }} /><col /><col style={{ width: '15%' }} /></colgroup>
+        <thead>
+          <tr><th colSpan={3}>MEU PLANO DE MELHORIA: o professor marca o que o aluno tem que melhorar</th></tr>
+          <tr><th>Critério</th><th>Compromisso (cada um vale 1,0)</th><th>A melhorar</th></tr>
+        </thead>
         <tbody>
-          {PLANO_PERGUNTAS.map((p, i) => (
-            <tr key={i}>
-              <td><b>{i + 1}. {p.titulo}</b> {p.texto}{Array.from({ length: p.linhas }, (_, j) => <div key={j} className="f-linha" />)}</td>
-              <td className="c">____ / {n1(p.max)}</td>
-            </tr>
-          ))}
+          {COMPROMISSOS.map((g) =>
+            g.itens.map((t, i) => (
+              <tr key={g.criterio + i}>
+                {i === 0 && <td rowSpan={g.itens.length} className="f-crn"><b>{g.criterio}</b></td>}
+                <td><b>{++n}.</b> {t}</td>
+                <td className="c">{P_}</td>
+              </tr>
+            ))
+          )}
         </tbody>
+      </table>
+      <table className="f-mudar">
+        <tbody><tr><td><b>O que vou mudar na minha conduta</b> (o aluno escreve; não vale pontos)<div className="f-linha" /><div className="f-linha" /></td></tr></tbody>
       </table>
       <table>
-        <thead><tr><th>MINHA RECUPERAÇÃO &nbsp; {d ? `de ${fmtData(d.entrega1).slice(0, 5)} a ${fmtData(d.semana2)}` : `de ___/___ a ___/___/${ano}`}</th></tr></thead>
+        <thead><tr><th>MINHA RECUPERAÇÃO &nbsp; de {periodoDaRecuperacao(d, ano)}</th></tr></thead>
         <tbody>
           <tr><td className="f-como">
-            <b>O que fazer:</b> cumprir os compromissos do plano por duas semanas.<br />
-            <b>Quanto vale:</b> em cada semana, 2,5 pontos sem nova intercorrência, 1,5 com uma e zero com duas ou mais.<br />
-            <b>No fim:</b> trazer esta folha no dia {d ? fmtData(d.entrega2).slice(0, 5) : '____/____'} para receber a 2ª nota.<br />
-            <b>Quem tirou 10,0</b> na 1ª nota está dispensado do plano e da recuperação.
+            <b>O que fazer:</b> cumprir os compromissos marcados (mesma quantidade para toda a turma).<br />
+            <b>2ª nota:</b> começa em 10,0. Descontam 1,0 por compromisso não cumprido e os novos registros (tabela da frente); a mesma ocorrência não desconta duas vezes. A nota mínima é 1,0, e nada passa para o próximo trimestre.<br />
+            <b>No fim:</b> trazer esta folha no dia a ser informado pelo professor no Classroom.<br />
+            <b>Quem tirou 10,0</b> também faz o plano, para manter a conduta. Havendo intercorrência, vale o mesmo cálculo, e é lançada a nota equivalente.<br />
+            <b>Novos registros:</b> o professor anota no Recibo da 2ª Etapa (folha do professor), e o aluno assina.
           </td></tr>
         </tbody>
       </table>
       <table className="f-notas">
         <thead>
           <tr><th colSpan={5}>2ª ETAPA: RESULTADO DA RECUPERAÇÃO (preenchido pelo professor)</th></tr>
-          <tr><th>PLANO</th><th>CUMPRIMENTO</th><th>2ª NOTA</th><th>NOTA FINAL*</th><th style={{ width: '32%' }}>DATA E RUBRICA</th></tr>
+          <tr><th>TOTAL DE DESCONTOS</th><th>2ª NOTA</th><th>1ª NOTA</th><th>NOTA FINAL*</th><th style={{ width: '25%' }}>DATA E RUBRICA</th></tr>
         </thead>
-        <tbody><tr><td className="c">____ / 5,0</td><td className="c">____ / 5,0</td><td className="f-final" /><td className="f-final" /><td /></tr></tbody>
+        <tbody><tr><td className="c" /><td className="c" /><td className="c" /><td className="c f-final" /><td className="c" /></tr></tbody>
       </table>
       <p className="f-nota">* Prevalece a maior entre a 1ª nota (RAAC) e a 2ª nota (recuperação).</p>
+      <BaseLegal>Portaria SED nº 874/2025, art. 3º (avaliação contínua, sem caráter de punição) e art. 6º (recuperação para todos, durante as aulas, com o mesmo peso, prevalecendo a maior nota); PPP do CEDUP, cap. 12 (autoavaliação); BNCC, competências gerais 6, 8, 9 e 10.</BaseLegal>
     </section>
   )
 }
