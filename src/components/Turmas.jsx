@@ -428,7 +428,7 @@ function TurmaDetail({ data, ui, patchUi, actions, turma, alunosDaTurma }) {
                         <button
                           className="btn btn-sm btn-ghost"
                           style={{ marginRight: 6 }}
-                          title="Use só quando o plano individual do aluno (PEI) prever outra avaliação. O aluno com segundo professor participa da RAAC."
+                          title="Para aluno com outro tipo de avaliação, como o do AEE"
                           onClick={() => actions.marcarSemFolha(a.id, !a.semFolha)}
                         >
                           {a.semFolha ? 'Incluir na RAAC' : 'Tirar da RAAC'}
