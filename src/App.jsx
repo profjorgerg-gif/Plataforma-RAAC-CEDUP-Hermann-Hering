@@ -16,6 +16,7 @@ import Criterios from './components/Criterios.jsx'
 import Backup from './components/Backup.jsx'
 import Usuarios from './components/Usuarios.jsx'
 import ProtecaoTela from './components/ProtecaoTela.jsx'
+import Materiais from './components/Materiais.jsx'
 import Toast from './components/Toast.jsx'
 
 const anoAtual = String(new Date().getFullYear())
@@ -455,6 +456,7 @@ export default function App() {
     { id: 'avaliacao', label: 'Avaliação RAAC', icon: '✎' },
     { id: 'folhas', label: 'Folhas Individuais', icon: '🖶' },
     { id: 'relatorios', label: 'Relatórios', icon: '▦' },
+    { id: 'materiais', label: 'Materiais de Apoio', icon: '▶' },
     { id: 'criterios', label: 'Critérios & Config.', icon: '⚙' },
     { id: 'backup', label: 'Backup', icon: '⭳' },
     ...(perfil && perfil.role === 'mestre' ? [{ id: 'usuarios', label: 'Usuários', icon: '☺' }] : []),
@@ -520,6 +522,7 @@ export default function App() {
           )}
           {ui.view === 'folhas' && <Folhas data={data} ui={ui} patchUi={patchUi} actions={actions} alunosDaTurma={alunosDaTurma} />}
           {ui.view === 'relatorios' && <Relatorios data={data} ui={ui} patchUi={patchUi} alunosDaTurma={alunosDaTurma} />}
+          {ui.view === 'materiais' && <Materiais notify={notify} />}
           {ui.view === 'criterios' && <Criterios data={data} ui={ui} patchUi={patchUi} actions={actions} perfil={perfil} />}
           {ui.view === 'usuarios' && perfil && perfil.role === 'mestre' && <Usuarios perfil={perfil} turmas={data.turmas} notify={notify} />}
           {ui.view === 'backup' && <Backup data={data} actions={actions} perfil={perfil} />}

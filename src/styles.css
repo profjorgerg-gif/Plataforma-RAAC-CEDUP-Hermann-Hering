@@ -289,3 +289,9 @@ tbody tr:hover td{background:var(--surface-alt);}
   .ini-criterios{grid-template-columns:minmax(0,1fr);gap:16px;}
   .ini-escola{margin-bottom:24px;}
 }
+
+/* ---------- Materiais de apoio ---------- */
+.mat-previa{display:block;width:100%;aspect-ratio:16/9;border-radius:var(--radius-sm);border:1px solid var(--border);background:#0D2033;object-fit:cover;margin-bottom:14px;}
+.mat-texto{color:var(--text-secondary);font-size:14px;line-height:1.5;margin:6px 0 16px;}
+.mat-botoes{display:flex;gap:10px;flex-wrap:wrap;}
+.mat-botoes a{text-decoration:none;}
