@@ -13,11 +13,13 @@ export const SITUACOES_PADRAO = [
   { codigo: '1.1', criterio: 'responsabilidade', label: 'Falta de material', desconto: 1.0, reincidenciaDe: null },
   { codigo: '1.2', criterio: 'responsabilidade', label: 'Atividade sem nota não entregue', desconto: 2.0, reincidenciaDe: null },
   { codigo: '2.1', criterio: 'assiduidade', label: 'Chegada tardia', desconto: 1.0, reincidenciaDe: null },
+  { codigo: '2.2', criterio: 'assiduidade', label: 'Saída da sala sem autorização', desconto: 1.0, reincidenciaDe: null },
   { codigo: '3.1', criterio: 'atitude', label: 'Comportamento inadequado/indisciplina', desconto: 2.0, reincidenciaDe: null },
-  { codigo: '3.2', criterio: 'atitude', label: 'Falta de uso de uniforme', desconto: 2.0, reincidenciaDe: null },
+  { codigo: '3.2', criterio: 'atitude', label: 'Falta de uso de uniforme', desconto: 1.0, reincidenciaDe: null },
   { codigo: '3.3', criterio: 'atitude', label: 'Fora do espelho de classe', desconto: 1.0, reincidenciaDe: null },
   { codigo: '4.1', criterio: 'comprometimento', label: 'Uso de celular em sala (primeira vez)', desconto: 1.0, reincidenciaDe: null },
   { codigo: '4.2', criterio: 'comprometimento', label: 'Uso de celular (cada reincidência)', desconto: 2.0, reincidenciaDe: '4.1' },
+  { codigo: '4.3', criterio: 'comprometimento', label: 'Recusa em realizar atividade em aula', desconto: 1.0, reincidenciaDe: null },
 ]
 
 export const OBSERVACOES_OPCOES = [
