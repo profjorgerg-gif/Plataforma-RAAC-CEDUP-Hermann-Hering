@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { PERIODOS } from '../situacoesPadrao'
 import {
   registrosDoPeriodo,
-  notaPeriodo,
+  resultadoPeriodo,
+  regrasNovas,
   notaBadgeClass,
   badgeClassForDesconto,
   criterioLabel,
@@ -38,13 +39,12 @@ export default function Relatorios({ data, ui, patchUi, alunosDaTurma }) {
       const turma = data.turmas.find((t) => t.id === relTurmaId) || data.turmas[0]
       const alunos = alunosDaTurma[turma.id] || []
       const rows = alunos.map((a) => {
-        const regs = registrosDoPeriodo(data.registros, a.id, turma.id, ui.periodo, ui.ano)
-        const nota = notaPeriodo(data.registros, a.id, turma.id, ui.periodo, ui.ano)
-        return [a.nome, a.matricula || '', regs.length, regs.reduce((s, r) => s + r.desconto, 0).toFixed(1), nota.toFixed(1)]
+        const res = resultadoPeriodo(data, a.id, turma.id, ui.periodo, ui.ano)
+        return [a.nome, a.matricula || '', res.regs.length, res.totalDesconto.toFixed(1), res.notaRaac.toFixed(1), res.notaRec === null ? '' : res.notaRec.toFixed(1), res.notaFinal.toFixed(1)]
       })
       downloadCSV(
         `raac_${turma.nome}_${ui.periodo}_${ui.ano}.csv`.replace(/\s+/g, '_'),
-        ['Aluno', 'Matrícula', 'Registros', 'Desconto total', 'Nota'],
+        ['Aluno', 'Matrícula', 'Registros', 'Desconto total', 'Nota RAAC', 'Recuperação', 'Nota final'],
         rows
       )
     } else {
@@ -154,19 +154,24 @@ function RelatorioTurma({ data, ui, patchUi, alunosDaTurma, relTurmaId, setRelTu
                   <th>Aluno</th>
                   <th>Registros</th>
                   <th>Desconto total</th>
-                  <th>Nota</th>
+                  <th>Nota RAAC</th>
+                  <th>Recuperação</th>
+                  <th>Nota final</th>
                 </tr>
               </thead>
               <tbody>
                 {alunos.map((a) => {
-                  const regs = registrosDoPeriodo(data.registros, a.id, turma.id, ui.periodo, ui.ano)
-                  const nota = notaPeriodo(data.registros, a.id, turma.id, ui.periodo, ui.ano)
-                  const totalDesc = regs.reduce((s, r) => s + r.desconto, 0)
+                  const res = resultadoPeriodo(data, a.id, turma.id, ui.periodo, ui.ano)
+                  const regs = res.regs
+                  const totalDesc = res.totalDesconto
+                  const nota = res.notaFinal
                   return (
                     <tr key={a.id}>
                       <td>{a.nome}</td>
                       <td>{regs.length}</td>
-                      <td>{regs.length ? '-' + totalDesc.toFixed(1) : '—'}</td>
+                      <td>{totalDesc ? '-' + totalDesc.toFixed(1) : '—'}</td>
+                      <td>{res.notaRaac.toFixed(1)}</td>
+                      <td>{res.notaRec === null ? '—' : res.notaRec.toFixed(1)}</td>
                       <td>
                         <span className={`badge ${notaBadgeClass(nota)}`}>{nota.toFixed(1)}</span>
                       </td>
@@ -197,7 +202,9 @@ function RelatorioAluno({ data, relAlunoId, setRelAlunoId }) {
 
   const combos = []
   registros.forEach((r) => {
-    const k = r.ano + '|' + r.periodo + '|' + r.turmaId
+    // a partir de 2027 os registros acompanham o aluno na mesma disciplina
+    const disc = (data.turmas.find((t) => t.id === r.turmaId) || {}).disciplina || ''
+    const k = r.ano + '|' + r.periodo + '|' + (regrasNovas(r.ano) ? disc.trim().toLowerCase() : r.turmaId)
     if (!combos.find((c) => c.k === k)) combos.push({ k, ano: r.ano, periodo: r.periodo, turmaId: r.turmaId })
   })
 
@@ -261,18 +268,25 @@ function RelatorioAluno({ data, relAlunoId, setRelAlunoId }) {
           </div>
         ) : (
           combos.map((combo) => {
-            const nota = notaPeriodo(data.registros, relAlunoId, combo.turmaId, combo.periodo, combo.ano)
-            const regsCombo = registros.filter((r) => r.ano === combo.ano && r.periodo === combo.periodo && r.turmaId === combo.turmaId)
+            const turmaRef = regrasNovas(combo.ano) && (turma?.disciplina || '').trim().toLowerCase() === (data.turmas.find((t) => t.id === combo.turmaId)?.disciplina || '').trim().toLowerCase() ? aluno.turmaId : combo.turmaId
+            const res = resultadoPeriodo(data, relAlunoId, turmaRef, combo.periodo, combo.ano)
+            const nota = res.notaFinal
+            const regsCombo = registrosDoPeriodo(data, relAlunoId, turmaRef, combo.periodo, combo.ano).slice().reverse()
             const temLancadoPor = regsCombo.some((r) => r.lancadoPor)
             return (
               <div style={{ marginBottom: 20 }} key={combo.k}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
                   <strong style={{ fontSize: 14.5 }}>
                     {combo.periodo} · {combo.ano}
-                    {trocouDeTurma ? ` · ${nomeTurma(combo.turmaId)}` : ''}
+                    {trocouDeTurma ? ` · ${nomeTurma(turmaRef)}` : ''}
                   </strong>
                   <span className={`badge ${notaBadgeClass(nota)}`}>Nota {nota.toFixed(1)}</span>
                 </div>
+                {res.notaRec !== null && (
+                  <p style={{ fontSize: 13, marginBottom: 8 }}>
+                    RAAC {res.notaRaac.toFixed(1)} · Recuperação {res.notaRec.toFixed(1)}
+                  </p>
+                )}
                 <div className="table-wrap">
                   <table>
                     <thead>

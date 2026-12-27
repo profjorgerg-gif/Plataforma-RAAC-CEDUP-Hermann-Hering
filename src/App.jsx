@@ -10,6 +10,7 @@ import Sidebar from './components/Sidebar.jsx'
 import Dashboard from './components/Dashboard.jsx'
 import Turmas from './components/Turmas.jsx'
 import Avaliacao from './components/Avaliacao.jsx'
+import Folhas from './components/Folhas.jsx'
 import Relatorios from './components/Relatorios.jsx'
 import Criterios from './components/Criterios.jsx'
 import Backup from './components/Backup.jsx'
@@ -234,6 +235,36 @@ export default function App() {
     notify('Observações salvas.')
   }
 
+  function salvarPlano(chave, planoPontos) {
+    const existente = data.observacoesPeriodo.find(
+      (o) => o.alunoId === chave.alunoId && o.turmaId === chave.turmaId && o.periodo === chave.periodo && o.ano === chave.ano
+    )
+    if (firebaseAtivo) {
+      const dono = (turmaAtual(chave.turmaId) || {}).professorUid || meuUid
+      cloud.salvarPlano(chave, existente ? existente.id : null, planoPontos, dono).catch(avisarErro)
+    } else {
+      setData((d) => ({
+        ...d,
+        observacoesPeriodo: existente
+          ? d.observacoesPeriodo.map((o) => (o.id === existente.id ? { ...o, planoPontos } : o))
+          : [...d.observacoesPeriodo, { id: uid('obs'), ...chave, observacoes: [], outros: '', planoPontos }],
+      }))
+    }
+    notify('Recuperação salva.')
+  }
+  function salvarFechamento(turmaId, chave, dataFech) {
+    const turma = turmaAtual(turmaId)
+    if (firebaseAtivo) {
+      cloud.salvarFechamento(turma, chave, dataFech).catch(avisarErro)
+    } else {
+      setData((d) => ({
+        ...d,
+        turmas: d.turmas.map((t) => (t.id === turmaId ? { ...t, fechamentos: { ...(t.fechamentos || {}), [chave]: dataFech } } : t)),
+      }))
+    }
+    notify(dataFech ? 'Data de fechamento salva.' : 'Fechamento removido.')
+  }
+
   // ---------- ações: critérios/situações (somente mestre) ----------
   function salvarSituacao(situacao, codigoOriginal) {
     if (firebaseAtivo) {
@@ -286,8 +317,8 @@ export default function App() {
   // ---------- dados de exemplo (tela Painel, quando vazia) ----------
   function carregarDemo() {
     const turmaId = uid('turma')
-    const ano = anoAtual
-    const professorNome = (perfil && perfil.email) || 'Prof. Jorge Lima Cardoso'
+    const ano = String(Math.max(2027, Number(anoAtual)))
+    const professorNome = (perfil && perfil.email) || 'Jorge Lima Cardoso'
     const nomes = [
       'Ana Beatriz Souza',
       'Carlos Eduardo Lima',
@@ -296,7 +327,7 @@ export default function App() {
       'Fernanda Ribeiro',
       'Gustavo Henrique Alves',
     ]
-    const alunosNovos = nomes.map((n, i) => criarAluno(n, String(20260000 + i), turmaId))
+    const alunosNovos = nomes.map((n, i) => criarAluno(n, String(20270001 + i), turmaId))
     const porNome = Object.fromEntries(alunosNovos.map((a) => [a.nome, a]))
     const addReg = (nome, codigo, observacao) => {
       const sit = SITUACOES_PADRAO.find((s) => s.codigo === codigo)
@@ -317,14 +348,14 @@ export default function App() {
     }
     const registrosNovos = [
       addReg('Carlos Eduardo Lima', '2.1', 'Chegou 15 minutos atrasado.'),
-      addReg('Débora Fernandes', '1.2', 'Não entregou o estudo de caso.'),
+      addReg('Débora Fernandes', '1.2', 'Não entregou a atividade de fixação.'),
       addReg('Débora Fernandes', '3.2', 'Veio sem o uniforme completo.'),
       addReg('Eduardo Matos', '4.1', 'Usou o celular durante a explicação.'),
       addReg('Fernanda Ribeiro', '1.2', 'Não entregou 2 atividades.'),
       addReg('Fernanda Ribeiro', '3.1', 'Discussão com colega em sala.'),
       addReg('Fernanda Ribeiro', '2.1', 'Chegou atrasada.'),
     ]
-    const turma = { id: turmaId, nome: '3º ADM T1', disciplina: 'Gestão de Pessoas', professor: professorNome, ano }
+    const turma = { id: turmaId, nome: '2º ADM 201', disciplina: 'Gestão de Pessoas', professor: professorNome, ano }
 
     if (firebaseAtivo) {
       cloud.carregarDemoNoFirestore(turma, alunosNovos, registrosNovos, meuUid).catch(avisarErro)
@@ -336,6 +367,7 @@ export default function App() {
         registros: [...d.registros, ...registrosNovos],
       }))
     }
+    patchUi({ ano, turmaId })
     notify('Dados de exemplo carregados.')
   }
 
@@ -359,6 +391,8 @@ export default function App() {
     salvarRegistrosEmLote,
     excluirRegistro,
     salvarObservacoes,
+    salvarPlano,
+    salvarFechamento,
     salvarSituacao,
     excluirSituacao,
     restaurarSituacoesPadrao,
@@ -371,6 +405,7 @@ export default function App() {
     { id: 'dashboard', label: 'Painel', icon: '◧' },
     { id: 'turmas', label: 'Cadastro de Turma', icon: '▤' },
     { id: 'avaliacao', label: 'Avaliação RAAC', icon: '✎' },
+    { id: 'folhas', label: 'Folhas Individuais', icon: '🖶' },
     { id: 'relatorios', label: 'Relatórios', icon: '▦' },
     { id: 'criterios', label: 'Critérios & Config.', icon: '⚙' },
     { id: 'backup', label: 'Backup', icon: '⭳' },
@@ -427,6 +462,7 @@ export default function App() {
           {ui.view === 'avaliacao' && (
             <Avaliacao data={data} ui={ui} patchUi={patchUi} actions={actions} alunosDaTurma={alunosDaTurma} />
           )}
+          {ui.view === 'folhas' && <Folhas data={data} ui={ui} patchUi={patchUi} actions={actions} alunosDaTurma={alunosDaTurma} />}
           {ui.view === 'relatorios' && <Relatorios data={data} ui={ui} patchUi={patchUi} alunosDaTurma={alunosDaTurma} />}
           {ui.view === 'criterios' && <Criterios data={data} ui={ui} patchUi={patchUi} actions={actions} perfil={perfil} />}
           {ui.view === 'backup' && <Backup data={data} actions={actions} />}

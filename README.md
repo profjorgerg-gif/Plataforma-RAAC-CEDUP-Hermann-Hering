@@ -12,6 +12,10 @@ e Comprometimento) do CEDUP Hermann Hering — React + Firebase.
 - Lançamento em lote para vários alunos de uma vez
 - Alerta automático de alunos com nota abaixo de 6,0
 - Sugestão automática de reincidência
+- Impressão das Folhas Individuais RAAC (frente e verso) por turma, com nome,
+  matrícula, turma e disciplina, em branco ou com os registros e a nota
+- A partir de 2027: limite de 4,0 pontos por critério, data de fechamento e
+  recuperação paralela (prevalece a maior nota)
 - Relatórios por turma e individual por aluno, com exportação em CSV e impressão/PDF
 - Tabela de critérios e descontos editável, com log de quem lançou cada registro
 - Backup manual (exportar/restaurar) e backup automático ao sair do sistema

@@ -16,4 +16,5 @@ export const firebaseConfig = {
 
 // true assim que os campos acima estiverem preenchidos — o restante do
 // sistema usa este sinalizador para decidir entre Firestore e localStorage.
-export const firebaseAtivo = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId)
+// O modo "demo" (vite build --mode demo) gera um protótipo sem banco de dados.
+export const firebaseAtivo = import.meta.env.MODE !== 'demo' && Boolean(firebaseConfig.apiKey && firebaseConfig.projectId)

@@ -1,8 +1,14 @@
 import { useMemo, useState } from 'react'
-import { CRITERIOS, OBSERVACOES_OPCOES, PERIODOS, NOTA_ALERTA } from '../situacoesPadrao'
+import { CRITERIOS, OBSERVACOES_OPCOES, PERIODOS, NOTA_ALERTA, PLANO_PERGUNTAS } from '../situacoesPadrao'
 import {
   registrosDoPeriodo,
-  notaPeriodo,
+  resultadoPeriodo,
+  ajustarReincidencia,
+  regrasNovas,
+  chaveFechamento,
+  dataFechamento,
+  somarDias,
+  pontosDaSemana,
   notaBadgeClass,
   badgeClassForDesconto,
   criterioLabel,
@@ -38,7 +44,7 @@ export default function Avaliacao({ data, ui, patchUi, actions, alunosDaTurma })
   if (!ui.turmaId) patchUi({ turmaId })
   const turma = data.turmas.find((t) => t.id === turmaId) || data.turmas[0]
   const alunos = alunosDaTurma[turma.id] || []
-  const alunosBaixaNota = alunos.filter((a) => notaPeriodo(data.registros, a.id, turma.id, ui.periodo, ui.ano) < NOTA_ALERTA)
+  const alunosBaixaNota = alunos.filter((a) => resultadoPeriodo(data, a.id, turma.id, ui.periodo, ui.ano).notaFinal < NOTA_ALERTA)
 
   const alunosFiltrados = useMemo(() => {
     const q = busca.trim().toLowerCase()
@@ -94,12 +100,14 @@ export default function Avaliacao({ data, ui, patchUi, actions, alunosDaTurma })
         </div>
       </div>
 
+      {regrasNovas(ui.ano) && <Fechamento key={turma.id + ui.periodo + ui.ano} data={data} turma={turma} ui={ui} actions={actions} />}
+
       {alunosBaixaNota.length > 0 && (
         <div className="alert-card">
           <h4>⚠ {alunosBaixaNota.length} aluno(s) com nota abaixo de {NOTA_ALERTA.toFixed(1)} neste período</h4>
           {alunosBaixaNota.map((a) => (
             <span className="chip" key={a.id}>
-              {a.nome} — {notaPeriodo(data.registros, a.id, turma.id, ui.periodo, ui.ano).toFixed(1)}
+              {a.nome} — {resultadoPeriodo(data, a.id, turma.id, ui.periodo, ui.ano).notaFinal.toFixed(1)}
             </span>
           ))}
         </div>
@@ -143,8 +151,9 @@ export default function Avaliacao({ data, ui, patchUi, actions, alunosDaTurma })
 
             <div>
               {alunosFiltrados.map((a) => {
-                const regs = registrosDoPeriodo(data.registros, a.id, turma.id, ui.periodo, ui.ano)
-                const nota = notaPeriodo(data.registros, a.id, turma.id, ui.periodo, ui.ano)
+                const res = resultadoPeriodo(data, a.id, turma.id, ui.periodo, ui.ano)
+                const regs = res.regs
+                const nota = res.notaFinal
                 return (
                   <div className="student-row" key={a.id}>
                     <div className="student-left">
@@ -157,6 +166,11 @@ export default function Avaliacao({ data, ui, patchUi, actions, alunosDaTurma })
                       </div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                      {res.notaRec !== null && (
+                        <span className="student-mat">
+                          RAAC {res.notaRaac.toFixed(1)} · Rec. {res.notaRec.toFixed(1)}
+                        </span>
+                      )}
                       <span className={`badge ${notaBadgeClass(nota)}`}>Nota {nota.toFixed(1)}</span>
                       <button className="btn btn-sm btn-ghost" onClick={() => setRegModalAlunoId(a.id)}>
                         Ver registros
@@ -199,6 +213,82 @@ export default function Avaliacao({ data, ui, patchUi, actions, alunosDaTurma })
   )
 }
 
+function Fechamento({ data, turma, ui, actions }) {
+  const salvo = dataFechamento(data, turma.id, ui.periodo, ui.ano)
+  const [valor, setValor] = useState(salvo)
+  return (
+    <div className="card" style={{ marginBottom: 16 }}>
+      <h3 style={{ fontSize: 16 }}>Fechamento da RAAC e recuperação paralela</h3>
+      <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 12 }}>
+        {salvo
+          ? `Fechada em ${fmtData(salvo)}. Recuperação: 1ª semana até ${fmtData(somarDias(salvo, 7))}, 2ª semana até ${fmtData(somarDias(salvo, 14))}.`
+          : 'Informe a data de fechamento, cerca de duas semanas antes do fim do trimestre. Registros posteriores contam só na recuperação.'}
+      </p>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <input type="date" aria-label="Data de fechamento" value={valor} onChange={(e) => setValor(e.target.value)} style={{ maxWidth: 180 }} />
+        <button className="btn btn-primary btn-sm" disabled={valor === salvo} onClick={() => actions.salvarFechamento(turma.id, chaveFechamento(ui.periodo, ui.ano), valor)}>
+          Salvar data
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function Recuperacao({ res, actions, chave }) {
+  const rec = res.recuperacao
+  const [pontos, setPontos] = useState(rec && rec.plano ? rec.plano.map(String) : PLANO_PERGUNTAS.map(() => ''))
+  if (!rec) {
+    return (
+      <div className="crit-group">
+        <h4>Recuperação paralela</h4>
+        <p style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>Informe a data de fechamento da turma para liberar a recuperação.</p>
+      </div>
+    )
+  }
+  function salvar() {
+    const valores = pontos.map((v) => Number(String(v).replace(',', '.')))
+    if (pontos.some((v) => v === '') || valores.some((v, i) => isNaN(v) || v < 0 || v > PLANO_PERGUNTAS[i].max)) {
+      actions.notify('Preencha os quatro itens, sem passar do máximo de cada um.')
+      return
+    }
+    actions.salvarPlano(chave, valores)
+  }
+  return (
+    <div className="crit-group">
+      <h4>Recuperação paralela</h4>
+      <p style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Parte 1 · Plano de Melhoria (até 5,0)</p>
+      {PLANO_PERGUNTAS.map((p, i) => (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+          <span style={{ flex: 1, fontSize: 13.5 }}>{i + 1}. {p.titulo}</span>
+          <input
+            type="text"
+            inputMode="decimal"
+            aria-label={`Pontos do item ${i + 1}`}
+            style={{ width: 64 }}
+            value={pontos[i]}
+            onChange={(e) => setPontos((v) => v.map((x, j) => (j === i ? e.target.value : x)))}
+          />
+          <span style={{ fontSize: 12.5, color: 'var(--text-secondary)', width: 38 }}>/ {p.max.toFixed(1).replace('.', ',')}</span>
+        </div>
+      ))}
+      <button className="btn btn-primary btn-sm" onClick={salvar}>Salvar plano</button>
+      <p style={{ fontSize: 13, fontWeight: 600, margin: '14px 0 6px' }}>Parte 2 · Cumprimento (até 5,0, calculado pelos registros)</p>
+      {rec.semanas.map((n, i) => (
+        <p key={i} style={{ fontSize: 13.5 }}>
+          {i + 1}ª semana, até {fmtData(i ? rec.fim : rec.fimSemana1)}: {n} nova(s) intercorrência(s) · {pontosDaSemana(n).toFixed(1)} ponto(s)
+        </p>
+      ))}
+      <p style={{ fontSize: 13.5, marginTop: 10 }}>
+        {rec.parte1 === null
+          ? 'O aluno ainda não tem o plano lançado: vale a nota RAAC.'
+          : rec.concluida
+            ? <strong>Recuperação {rec.nota.toFixed(1)} · Nota final {res.notaFinal.toFixed(1)} (prevalece a maior)</strong>
+            : `Parcial: ${(rec.parte1 + rec.parte2).toFixed(1)}. A nota da recuperação é confirmada após ${fmtData(rec.fim)}.`}
+      </p>
+    </div>
+  )
+}
+
 function situacaoOptions(situacoes) {
   return CRITERIOS.map((c) => (
     <optgroup key={c.key} label={c.label}>
@@ -215,8 +305,9 @@ function situacaoOptions(situacoes) {
 
 function RegistrosModal({ data, ui, actions, turma, alunoId, onFechar }) {
   const aluno = data.alunos.find((a) => a.id === alunoId)
-  const regs = registrosDoPeriodo(data.registros, alunoId, turma.id, ui.periodo, ui.ano)
-  const nota = notaPeriodo(data.registros, alunoId, turma.id, ui.periodo, ui.ano)
+  const res = resultadoPeriodo(data, alunoId, turma.id, ui.periodo, ui.ano)
+  const regs = res.regs
+  const nota = res.notaRaac
   const obsExistente = data.observacoesPeriodo.find(
     (o) => o.alunoId === alunoId && o.turmaId === turma.id && o.periodo === ui.periodo && o.ano === ui.ano
   )
@@ -233,11 +324,12 @@ function RegistrosModal({ data, ui, actions, turma, alunoId, onFechar }) {
   const temLancadoPor = regs.some((r) => r.lancadoPor)
 
   function salvarRegistro() {
-    const sit = data.situacoes.find((s) => s.codigo === situacaoCod)
-    if (!sit) {
+    const escolhida = data.situacoes.find((s) => s.codigo === situacaoCod)
+    if (!escolhida) {
       actions.notify('Selecione a situação observada.')
       return
     }
+    const sit = ajustarReincidencia(data, escolhida, alunoId, turma.id, ui.periodo, ui.ano)
     actions.salvarRegistro({
       alunoId,
       turmaId: turma.id,
@@ -269,11 +361,14 @@ function RegistrosModal({ data, ui, actions, turma, alunoId, onFechar }) {
 
         <div className="nota-final" style={{ marginBottom: 18 }}>
           <div>
-            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', fontWeight: 700 }}>NOTA ATUAL</div>
+            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', fontWeight: 700 }}>NOTA RAAC</div>
             <div className="val">{nota.toFixed(1)}</div>
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
-            Parte de 10 · desconta {regs.reduce((s, r) => s + r.desconto, 0)} ponto(s) em {regs.length} registro(s)
+            Parte de 10 · desconta {res.totalDesconto.toFixed(1)} ponto(s) em {res.antes.length} registro(s)
+            {regrasNovas(ui.ano) && <><br />Limite de 4,0 pontos por critério</>}
+            {res.fechamento && <><br />Fechamento em {fmtData(res.fechamento)}{res.depois.length > 0 && ` · ${res.depois.length} registro(s) após o fechamento, contados na recuperação`}</>}
+            {res.notaRec !== null && <><br /><strong>Nota final: {res.notaFinal.toFixed(1)}</strong> (recuperação {res.notaRec.toFixed(1)})</>}
           </div>
         </div>
 
@@ -365,6 +460,8 @@ function RegistrosModal({ data, ui, actions, turma, alunoId, onFechar }) {
           </div>
         )}
 
+        {regrasNovas(ui.ano) && <Recuperacao res={res} actions={actions} chave={{ alunoId, turmaId: turma.id, periodo: ui.periodo, ano: ui.ano }} />}
+
         <div className="crit-group">
           <h4>Observações gerais do período</h4>
           <div className="obs-list">
@@ -409,7 +506,13 @@ function LoteModal({ data, ui, actions, turma, alunoIds, onFechar, onAplicado })
       actions.notify('Selecione a situação observada.')
       return
     }
-    actions.salvarRegistrosEmLote(alunoIds, {
+    // quem já tem a primeira ocorrência recebe a situação de reincidência
+    const grupos = new Map()
+    alunoIds.forEach((id) => {
+      const s = ajustarReincidencia(data, sit, id, turma.id, ui.periodo, ui.ano)
+      grupos.set(s.codigo, { s, ids: [...(grupos.get(s.codigo)?.ids || []), id] })
+    })
+    grupos.forEach(({ s: sit, ids }) => actions.salvarRegistrosEmLote(ids, {
       turmaId: turma.id,
       periodo: ui.periodo,
       ano: ui.ano,
@@ -420,7 +523,7 @@ function LoteModal({ data, ui, actions, turma, alunoIds, onFechar, onAplicado })
       data: dataReg || todayISO(),
       observacao: obsReg.trim(),
       lancadoPor: data.professorAtual || '',
-    })
+    }))
     onAplicado()
   }
 

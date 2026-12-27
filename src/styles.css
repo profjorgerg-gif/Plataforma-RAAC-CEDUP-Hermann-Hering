@@ -201,3 +201,44 @@ tbody tr:hover td{background:var(--surface-alt);}
     display:flex;position:fixed;z-index:16;top:0;left:0;height:100vh;
   }
 }
+
+/* ---------- Folha Individual RAAC (impressão A4) ---------- */
+.folhas-alunos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 14px;}
+.folhas-alunos label{display:flex;gap:8px;align-items:center;margin:0;color:var(--text);font-weight:500;font-size:13.5px;}
+.folhas-alunos em{color:var(--insuficiente);font-size:12px;}
+.folhas-previa{display:flex;gap:16px;flex-wrap:wrap;}
+.folha-mini{width:105mm;max-width:100%;height:148.5mm;overflow:hidden;border:1px solid var(--border);}
+.folha-mini .folha{transform:scale(.5);transform-origin:0 0;}
+.folha{width:210mm;height:296.5mm;padding:8mm 11mm;background:#fff;color:#000;font:10.5pt/1.2 Carlito,Calibri,Arial,sans-serif;overflow:hidden;text-align:left;}
+.folha h1{font:700 13.5pt Arial,sans-serif;color:#001D35;text-align:center;margin:3mm 0 2.5mm;}
+.folha p{margin:0;}
+.folha table{width:100%;border-collapse:collapse;font-size:10.5pt;margin-bottom:2.5mm;}
+.folha th,.folha td{border:1px solid #000;padding:.7mm 2mm;color:#000;background:none;text-transform:none;letter-spacing:0;font-size:inherit;}
+.folha tr:last-child td{border-bottom:1px solid #000;}
+.folha tbody tr:hover td{background:none;}
+.folha th{background:#FBD4B4;font:700 10pt Arial,sans-serif;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.folha .c{text-align:center;}
+.folha .alta td,.folha .f-id td{padding-top:1.5mm;padding-bottom:1.5mm;}
+.folha .f-reg td{padding:0 1mm;}
+.folha .f-crit th{text-align:left;}
+.folha .f-crit th:last-child{text-align:center;}
+.folha .f-crit td{padding-top:.4mm;padding-bottom:.4mm;}
+.folha .f-auto td{font-size:9.5pt;padding-top:.8mm;padding-bottom:.8mm;}
+.folha .f-plano td{padding-bottom:2.5mm;padding-top:1.2mm;}
+.folha .f-linha{height:7.2mm;border-bottom:1px solid #999;}
+.folha .f-nota{font-size:9.5pt;margin:-1mm 0 2mm;}
+.folha .f-quem{text-align:center;margin-bottom:2.5mm;}
+.folha .f-res{font-size:12pt;text-align:center;margin-top:3.5mm;}
+.f-cab{display:flex;align-items:center;justify-content:space-between;font:700 10.5pt/1.22 'Times New Roman',Tinos,serif;text-align:center;}
+.f-cab img:first-child{width:22mm;}
+.f-cab img:last-child{width:26mm;}
+.f-cab span{color:#0F243E;}
+.f-ass{display:flex;justify-content:space-around;margin-top:12mm;text-align:center;}
+.f-ass div{width:66mm;border-top:1px solid #000;padding-top:1mm;}
+#folhas-print{display:none;}
+@media print{
+  body.imprimindo-folhas{background:#fff;}
+  body.imprimindo-folhas #root{display:none;}
+  body.imprimindo-folhas #folhas-print{display:block;}
+  #folhas-print .folha{break-after:page;break-inside:avoid;}
+}

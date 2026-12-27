@@ -1,14 +1,19 @@
-import { CRITERIOS } from './situacoesPadrao'
+import { CRITERIOS, ANO_REGRAS_NOVAS, LIMITE_POR_CRITERIO } from './situacoesPadrao'
 
 export function uid(prefix) {
   return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 }
 
 export function todayISO() {
-  return new Date().toISOString().slice(0, 10)
+  // data local (e não UTC, que à noite já seria o dia seguinte)
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 export function fmtData(iso) {
+  // "2027-05-10" é uma data sem hora: formatar direto evita voltar um dia pelo fuso
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '')
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`
   try {
     return new Date(iso).toLocaleDateString('pt-BR')
   } catch {
@@ -25,19 +30,104 @@ export function situacaoByCodigo(situacoes, cod) {
   return situacoes.find((s) => s.codigo === cod)
 }
 
-// Nota do período: parte de 10 e cada registro desconta pontos, acumulando.
-// Sem nenhum registro no período, a nota fica 10 (autoavaliação).
-export function registrosDoPeriodo(registros, alunoId, turmaId, periodo, ano) {
-  return registros
-    .filter((r) => r.alunoId === alunoId && r.turmaId === turmaId && r.periodo === periodo && r.ano === ano)
+const normal = (t) => (t || '').trim().toLowerCase()
+const arred = (n) => Math.round(n * 10) / 10
+
+export function regrasNovas(ano) {
+  return Number(ano) >= ANO_REGRAS_NOVAS
+}
+
+// Turmas cujos registros valem para a nota: a própria e, a partir de 2027, as
+// da mesma disciplina, para que os descontos acompanhem o aluno que trocou de turma.
+function turmasEquivalentes(data, turmaId, ano) {
+  const turma = data.turmas.find((t) => t.id === turmaId)
+  if (!turma || !regrasNovas(ano)) return new Set([turmaId])
+  return new Set(data.turmas.filter((t) => normal(t.disciplina) === normal(turma.disciplina)).map((t) => t.id))
+}
+
+export function registrosDoPeriodo(data, alunoId, turmaId, periodo, ano) {
+  const ids = turmasEquivalentes(data, turmaId, ano)
+  return data.registros
+    .filter((r) => r.alunoId === alunoId && ids.has(r.turmaId) && r.periodo === periodo && r.ano === ano)
     .sort((a, b) => new Date(b.data) - new Date(a.data))
 }
 
-export function notaPeriodo(registros, alunoId, turmaId, periodo, ano) {
-  const regs = registrosDoPeriodo(registros, alunoId, turmaId, periodo, ano)
-  if (regs.length === 0) return 10
-  const totalDesconto = regs.reduce((s, r) => s + r.desconto, 0)
-  return Math.max(0, Math.min(10, Math.round((10 - totalDesconto) * 10) / 10))
+export function chaveFechamento(periodo, ano) {
+  return `${ano}|${periodo}`
+}
+export function dataFechamento(data, turmaId, periodo, ano) {
+  const turma = data.turmas.find((t) => t.id === turmaId)
+  return (turma && turma.fechamentos && turma.fechamentos[chaveFechamento(periodo, ano)]) || ''
+}
+export function somarDias(iso, dias) {
+  const [a, m, d] = iso.split('-').map(Number)
+  return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10)
+}
+
+export function observacaoDoPeriodo(data, alunoId, turmaId, periodo, ano) {
+  const doPeriodo = data.observacoesPeriodo.filter((o) => o.alunoId === alunoId && o.periodo === periodo && o.ano === ano)
+  return doPeriodo.find((o) => o.turmaId === turmaId)
+}
+function planoDoPeriodo(data, alunoId, turmaId, periodo, ano) {
+  const daTurma = observacaoDoPeriodo(data, alunoId, turmaId, periodo, ano)
+  if (daTurma && daTurma.planoPontos) return daTurma.planoPontos
+  const ids = turmasEquivalentes(data, turmaId, ano)
+  const outra = data.observacoesPeriodo.find(
+    (o) => o.alunoId === alunoId && ids.has(o.turmaId) && o.periodo === periodo && o.ano === ano && o.planoPontos
+  )
+  return outra ? outra.planoPontos : null
+}
+
+export function pontosDaSemana(qtd) {
+  return qtd === 0 ? 2.5 : qtd === 1 ? 1.5 : 0
+}
+
+// Cálculo completo do trimestre.
+// - Nota RAAC: parte de 10 e desconta os registros até a data de fechamento
+//   (com limite por critério a partir de 2027).
+// - Recuperação: plano escrito (até 5) + duas semanas após o fechamento (até 5).
+// - Nota final: a maior entre as duas.
+export function resultadoPeriodo(data, alunoId, turmaId, periodo, ano) {
+  const regs = registrosDoPeriodo(data, alunoId, turmaId, periodo, ano)
+  const novas = regrasNovas(ano)
+  const fechamento = novas ? dataFechamento(data, turmaId, periodo, ano) : ''
+  const antes = fechamento ? regs.filter((r) => r.data.slice(0, 10) <= fechamento) : regs
+  const depois = fechamento ? regs.filter((r) => r.data.slice(0, 10) > fechamento) : []
+
+  const porCriterio = {}
+  CRITERIOS.forEach((c) => {
+    const soma = antes.filter((r) => r.criterio === c.key).reduce((s, r) => s + r.desconto, 0)
+    porCriterio[c.key] = arred(novas ? Math.min(LIMITE_POR_CRITERIO, soma) : soma)
+  })
+  const totalDesconto = arred(Object.values(porCriterio).reduce((s, v) => s + v, 0))
+  const notaRaac = Math.max(0, arred(10 - totalDesconto))
+
+  let recuperacao = null
+  if (fechamento) {
+    const fimSemana1 = somarDias(fechamento, 7)
+    const fim = somarDias(fechamento, 14)
+    const semanas = [
+      depois.filter((r) => r.data.slice(0, 10) <= fimSemana1).length,
+      depois.filter((r) => r.data.slice(0, 10) > fimSemana1).length,
+    ]
+    const plano = planoDoPeriodo(data, alunoId, turmaId, periodo, ano)
+    const parte1 = plano ? arred(plano.reduce((s, v) => s + (Number(v) || 0), 0)) : null
+    const parte2 = semanas.reduce((s, n) => s + pontosDaSemana(n), 0)
+    const concluida = todayISO() > fim
+    recuperacao = { plano, parte1, parte2, semanas, fimSemana1, fim, concluida, nota: parte1 !== null && concluida ? arred(parte1 + parte2) : null }
+  }
+  const notaRec = recuperacao ? recuperacao.nota : null
+  return { regs, antes, depois, fechamento, porCriterio, totalDesconto, notaRaac, recuperacao, notaRec, notaFinal: notaRec === null ? notaRaac : Math.max(notaRaac, notaRec) }
+}
+
+// Troca a situação pela de reincidência quando o aluno já tem a primeira no período.
+export function ajustarReincidencia(data, sit, alunoId, turmaId, periodo, ano) {
+  const reincidencia = data.situacoes.find((s) => s.reincidenciaDe === sit.codigo)
+  if (!reincidencia) return sit
+  const jaTem = registrosDoPeriodo(data, alunoId, turmaId, periodo, ano).some(
+    (r) => r.situacaoCodigo === sit.codigo || r.situacaoCodigo === reincidencia.codigo
+  )
+  return jaTem ? reincidencia : sit
 }
 
 export function badgeClassForDesconto(desconto) {
@@ -54,7 +144,7 @@ export function notaBadgeClass(nota) {
 
 export function reincidenciaSugerida(situacoes, regs) {
   const codigosUsados = new Set(regs.map((r) => r.situacaoCodigo))
-  return situacoes.find((s) => s.reincidenciaDe && codigosUsados.has(s.reincidenciaDe) && !codigosUsados.has(s.codigo))
+  return situacoes.find((s) => s.reincidenciaDe && codigosUsados.has(s.reincidenciaDe))
 }
 
 export function criarAluno(nome, matricula, turmaId) {

@@ -93,6 +93,9 @@ export async function criarTurma({ nome, disciplina, professor, ano }, professor
     professorUid,
   })
 }
+export async function salvarFechamento(turma, chave, data) {
+  await updateDoc(doc(db, 'turmas', turma.id), { fechamentos: { ...(turma.fechamentos || {}), [chave]: data } })
+}
 export async function excluirTurma(id) {
   await excluirRelacionados(id)
   await deleteDoc(doc(db, 'turmas', id))
@@ -156,6 +159,16 @@ export async function salvarObservacoes(chave, existenteId, observacoes, outros,
   }
 }
 
+// Pontos do Plano de Melhoria: ficam no mesmo documento das observações do
+// período, para não exigir coleção (nem regra de segurança) nova.
+export async function salvarPlano(chave, existenteId, planoPontos, professorUid) {
+  if (existenteId) {
+    await updateDoc(doc(db, 'observacoesPeriodo', existenteId), { planoPontos })
+  } else {
+    await setDoc(doc(db, 'observacoesPeriodo', uid('obs')), { ...chave, observacoes: [], outros: '', planoPontos, professorUid })
+  }
+}
+
 // ---------- critérios (mestre) ----------
 async function patchConfig(patch) {
   await setDoc(doc(db, ...CONFIG_PATH), patch, { merge: true })
@@ -179,6 +192,7 @@ export async function carregarDemoNoFirestore(turma, alunos, registros, professo
     disciplina: turma.disciplina,
     professor: turma.professor,
     ano: turma.ano,
+    fechamentos: turma.fechamentos || {},
     professorUid,
   })
   const batchAlunos = writeBatch(db)
