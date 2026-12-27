@@ -206,7 +206,7 @@ function Recibo({ aluno, turma, periodo, ano, res }) {
         <b>Recuperação:</b> {recuperou ? n1(res.notaRec) : '______'} &nbsp; <b>Nota final:</b> {recuperou ? n1(res.notaFinal) : '______'}
       </p>
       <p>
-        Recebi esta avaliação e conferi a nota final. Estou ciente de que devo guardá-la e de que o pedido de revisão deve ser enviado ao <span style={{ whiteSpace: 'nowrap' }}>e-mail</span>{' '}
+        Recebi esta avaliação e conferi a nota final. Estou ciente de que devo guardá-la e de que o pedido de revisão deve ser enviado, em até 48 horas, ao <span style={{ whiteSpace: 'nowrap' }}>e-mail</span>{' '}
         institucional do professor ({emailInstitucional(turma) || '______________________________'}), com foto da frente e do verso da folha. Sem ela, o pedido será analisado somente pelos registros do professor, e a nota lançada será mantida se eles não indicarem erro.
       </p>
       <p className="f-rec-ass"><span><b>Data:</b> ____/____/{ano}</span><span><b>Assinatura do aluno(a):</b> <i /></span></p>
@@ -303,7 +303,7 @@ function Frente({ data, aluno, turma, periodo, ano, preenchida }) {
       </table>
       <p className="f-res"><b>Nota RAAC = 10,0 − total de pontos = {preenchida ? n1(res.notaRaac) : '________'}</b> &nbsp; (mínimo zero; sem registros, 10,0)</p>
       <p className="f-rev">
-        <b>Revisão da nota:</b> pedir pelo e-mail institucional <b>{emailInstitucional(turma) || '______________________________'}</b>, com foto da frente e do verso.
+        <b>Revisão da nota:</b> pedir em até 48 horas pelo e-mail institucional <b>{emailInstitucional(turma) || '______________________________'}</b>, com foto da frente e do verso.
       </p>
       <Assinaturas />
     </section>

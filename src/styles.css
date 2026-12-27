@@ -312,3 +312,7 @@ tbody tr:hover td{background:var(--surface-alt);}
 .mat-texto{color:var(--text-secondary);font-size:14px;line-height:1.5;margin:6px 0 16px;}
 .mat-botoes{display:flex;gap:10px;flex-wrap:wrap;}
 .mat-botoes a{text-decoration:none;}
+
+.mat-manual{display:flex;gap:24px;align-items:center;margin-bottom:20px;}
+.mat-manual img{width:120px;border:1px solid var(--border);border-radius:6px;flex-shrink:0;}
+@media(max-width:560px){.mat-manual{flex-direction:column;align-items:flex-start;}}

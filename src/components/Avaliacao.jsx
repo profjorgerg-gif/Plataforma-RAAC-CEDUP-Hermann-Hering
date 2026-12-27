@@ -14,6 +14,7 @@ import {
   criterioLabel,
   reincidenciaSugerida,
   todayISO,
+  fimDaRecuperacao,
   fmtData,
 } from '../utils'
 
@@ -289,6 +290,19 @@ function Recuperacao({ res, actions, chave }) {
   )
 }
 
+// Registro com data posterior à recuperação: quase sempre é o período errado.
+function textoForaDoPrazo(data, turma, ui, dia) {
+  const fim = fimDaRecuperacao(data, turma.id, ui.periodo, ui.ano)
+  return fim && dia > fim ? `O ${ui.periodo} de ${ui.ano} terminou em ${fmtData(fim)}. Este registro não muda a nota.` : ''
+}
+function AvisoPrazo({ texto }) {
+  return texto ? (
+    <div className="alert-card" role="alert">
+      <p style={{ fontSize: 13.5 }}>⚠ {texto} Para lançar no trimestre atual, feche esta janela e troque o Período.</p>
+    </div>
+  ) : null
+}
+
 function situacaoOptions(situacoes) {
   return CRITERIOS.map((c) => (
     <optgroup key={c.key} label={c.label}>
@@ -329,6 +343,8 @@ function RegistrosModal({ data, ui, actions, turma, alunoId, onFechar }) {
       actions.notify('Selecione a situação observada.')
       return
     }
+    const aviso = textoForaDoPrazo(data, turma, ui, dataReg || todayISO())
+    if (aviso && !window.confirm(`${aviso} Salvar mesmo assim?`)) return
     const sit = ajustarReincidencia(data, escolhida, alunoId, turma.id, ui.periodo, ui.ano)
     actions.salvarRegistro({
       alunoId,
@@ -368,6 +384,7 @@ function RegistrosModal({ data, ui, actions, turma, alunoId, onFechar }) {
             Parte de 10 · desconta {res.totalDesconto.toFixed(1)} ponto(s) em {res.antes.length} registro(s)
             {regrasNovas(ui.ano) && <><br />Limite de 4,0 pontos por critério</>}
             {res.fechamento && <><br />Fechamento em {fmtData(res.fechamento)}{res.depois.length > 0 && ` · ${res.depois.length} registro(s) após o fechamento, contados na recuperação`}</>}
+            {res.foraDoPrazo.length > 0 && <><br />{res.foraDoPrazo.length} registro(s) após a recuperação, fora do prazo: não mudam a nota</>}
             {res.notaRec !== null && <><br /><strong>Nota final: {res.notaFinal.toFixed(1)}</strong> (recuperação {res.notaRec.toFixed(1)})</>}
           </div>
         </div>
@@ -449,6 +466,7 @@ function RegistrosModal({ data, ui, actions, turma, alunoId, onFechar }) {
               <label>Observação (opcional)</label>
               <textarea value={obsReg} onChange={(e) => setObsReg(e.target.value)} placeholder="Detalhe adicional sobre a ocorrência…" />
             </div>
+            <AvisoPrazo texto={textoForaDoPrazo(data, turma, ui, dataReg || todayISO())} />
             <div style={{ display: 'flex', gap: 10 }}>
               <button className="btn btn-primary" onClick={salvarRegistro}>
                 Salvar registro
@@ -506,6 +524,8 @@ function LoteModal({ data, ui, actions, turma, alunoIds, onFechar, onAplicado })
       actions.notify('Selecione a situação observada.')
       return
     }
+    const aviso = textoForaDoPrazo(data, turma, ui, dataReg || todayISO())
+    if (aviso && !window.confirm(`${aviso} Salvar mesmo assim?`)) return
     // quem já tem a primeira ocorrência recebe a situação de reincidência
     const grupos = new Map()
     alunoIds.forEach((id) => {
@@ -557,6 +577,7 @@ function LoteModal({ data, ui, actions, turma, alunoIds, onFechar, onAplicado })
           <label>Observação (opcional, aplicada a todos)</label>
           <textarea value={obsReg} onChange={(e) => setObsReg(e.target.value)} placeholder="Detalhe adicional sobre a ocorrência…" />
         </div>
+            <AvisoPrazo texto={textoForaDoPrazo(data, turma, ui, dataReg || todayISO())} />
         <div style={{ display: 'flex', gap: 10 }}>
           <button className="btn btn-primary" onClick={aplicar}>
             Aplicar a {nomes.length} aluno(s)

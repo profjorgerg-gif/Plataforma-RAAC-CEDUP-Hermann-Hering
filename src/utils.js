@@ -87,17 +87,26 @@ export function pontosDaSemana(qtd) {
   return qtd === 0 ? 2.5 : qtd === 1 ? 1.5 : 0
 }
 
+// Último dia da recuperação do trimestre ('' enquanto não houver fechamento).
+export function fimDaRecuperacao(data, turmaId, periodo, ano) {
+  const fechamento = regrasNovas(ano) ? dataFechamento(data, turmaId, periodo, ano) : ''
+  return fechamento ? somarDias(fechamento, 14) : ''
+}
+
 // Cálculo completo do trimestre.
 // - Nota RAAC: parte de 10 e desconta os registros até a data de fechamento
 //   (com limite por critério a partir de 2027).
 // - Recuperação: plano escrito (até 5) + duas semanas após o fechamento (até 5).
+// - Registros feitos depois dessas duas semanas não mudam a nota.
 // - Nota final: a maior entre as duas.
 export function resultadoPeriodo(data, alunoId, turmaId, periodo, ano) {
   const regs = registrosDoPeriodo(data, alunoId, turmaId, periodo, ano)
   const novas = regrasNovas(ano)
   const fechamento = novas ? dataFechamento(data, turmaId, periodo, ano) : ''
   const antes = fechamento ? regs.filter((r) => r.data.slice(0, 10) <= fechamento) : regs
-  const depois = fechamento ? regs.filter((r) => r.data.slice(0, 10) > fechamento) : []
+  const limite = fechamento ? somarDias(fechamento, 14) : ''
+  const depois = fechamento ? regs.filter((r) => r.data.slice(0, 10) > fechamento && r.data.slice(0, 10) <= limite) : []
+  const foraDoPrazo = fechamento ? regs.filter((r) => r.data.slice(0, 10) > limite) : []
 
   const porCriterio = {}
   CRITERIOS.forEach((c) => {
@@ -110,7 +119,7 @@ export function resultadoPeriodo(data, alunoId, turmaId, periodo, ano) {
   let recuperacao = null
   if (fechamento) {
     const fimSemana1 = somarDias(fechamento, 7)
-    const fim = somarDias(fechamento, 14)
+    const fim = limite
     const semanas = [
       depois.filter((r) => r.data.slice(0, 10) <= fimSemana1).length,
       depois.filter((r) => r.data.slice(0, 10) > fimSemana1).length,
@@ -122,7 +131,7 @@ export function resultadoPeriodo(data, alunoId, turmaId, periodo, ano) {
     recuperacao = { plano, parte1, parte2, semanas, fimSemana1, fim, concluida, nota: parte1 !== null && concluida ? arred(parte1 + parte2) : null }
   }
   const notaRec = recuperacao ? recuperacao.nota : null
-  return { regs, antes, depois, fechamento, porCriterio, totalDesconto, notaRaac, recuperacao, notaRec, notaFinal: notaRec === null ? notaRaac : Math.max(notaRaac, notaRec) }
+  return { regs, antes, depois, foraDoPrazo, fechamento, porCriterio, totalDesconto, notaRaac, recuperacao, notaRec, notaFinal: notaRec === null ? notaRaac : Math.max(notaRaac, notaRec) }
 }
 
 // Troca a situação pela de reincidência quando o aluno já tem a primeira no período.

@@ -21,6 +21,25 @@ import Toast from './components/Toast.jsx'
 
 const anoAtual = String(new Date().getFullYear())
 
+// Cada conta volta no último trimestre usado, para não lançar no período errado.
+const chavePeriodo = (uidConta) => `raac_periodo_${uidConta || 'local'}`
+function lerPeriodo(uidConta) {
+  try {
+    const p = JSON.parse(localStorage.getItem(chavePeriodo(uidConta)))
+    if (p && PERIODOS.includes(p.periodo) && /^\d{4}$/.test(p.ano) && Number(p.ano) >= Number(anoAtual)) return { periodo: p.periodo, ano: p.ano }
+  } catch {
+    // sem armazenamento no navegador: começa no 1º trimestre
+  }
+  return { periodo: PERIODOS[0], ano: anoAtual }
+}
+function guardarPeriodo(uidConta, { periodo, ano }) {
+  try {
+    localStorage.setItem(chavePeriodo(uidConta), JSON.stringify({ periodo, ano }))
+  } catch {
+    // idem
+  }
+}
+
 export default function App() {
   // user: undefined = ainda verificando · null = deslogado · objeto = logado
   const [user, setUser] = useState(firebaseAtivo ? undefined : null)
@@ -31,8 +50,7 @@ export default function App() {
   const [ui, setUi] = useState({
     view: 'dashboard',
     turmaId: null,
-    periodo: PERIODOS[0],
-    ano: anoAtual,
+    ...lerPeriodo(null),
     relTurmaId: null,
     relAlunoId: null,
     relTab: 'turma',
@@ -63,7 +81,7 @@ export default function App() {
     setPerfil(null)
     setErroConexao(null)
     setData(estadoInicial())
-    setUi((u) => ({ ...u, view: 'dashboard', turmaId: null, relTurmaId: null, relAlunoId: null, sidebarOpen: false }))
+    setUi((u) => ({ ...u, view: 'dashboard', turmaId: null, relTurmaId: null, relAlunoId: null, sidebarOpen: false, ...lerPeriodo(user && user.uid) }))
     if (!user) return
     let unsub
     let cancelado = false
@@ -120,6 +138,7 @@ export default function App() {
   }
 
   function patchUi(patch) {
+    if (patch.periodo || patch.ano) guardarPeriodo(user && user.uid, { periodo: ui.periodo, ano: ui.ano, ...patch })
     setUi((u) => ({ ...u, ...patch }))
   }
 
@@ -139,6 +158,14 @@ export default function App() {
       }))
     }
     notify('Turma criada.')
+  }
+  function editarTurma(id, dados) {
+    if (firebaseAtivo) {
+      cloud.editarTurma(id, dados).catch(avisarErro)
+    } else {
+      setData((d) => ({ ...d, turmas: d.turmas.map((t) => (t.id === id ? { ...t, ...dados, disciplina: dados.disciplina || '—' } : t)) }))
+    }
+    notify('Turma atualizada.')
   }
   function excluirTurma(id) {
     if (firebaseAtivo) {
@@ -430,6 +457,7 @@ export default function App() {
   const actions = {
     notify,
     criarTurma,
+    editarTurma,
     excluirTurma,
     adicionarAluno,
     importarAlunos,
@@ -522,7 +550,7 @@ export default function App() {
           )}
           {ui.view === 'folhas' && <Folhas data={data} ui={ui} patchUi={patchUi} actions={actions} alunosDaTurma={alunosDaTurma} />}
           {ui.view === 'relatorios' && <Relatorios data={data} ui={ui} patchUi={patchUi} alunosDaTurma={alunosDaTurma} />}
-          {ui.view === 'materiais' && <Materiais notify={notify} />}
+          {ui.view === 'materiais' && <Materiais notify={notify} perfil={perfil} />}
           {ui.view === 'criterios' && <Criterios data={data} ui={ui} patchUi={patchUi} actions={actions} perfil={perfil} />}
           {ui.view === 'usuarios' && perfil && perfil.role === 'mestre' && <Usuarios perfil={perfil} turmas={data.turmas} notify={notify} />}
           {ui.view === 'backup' && <Backup data={data} actions={actions} perfil={perfil} />}

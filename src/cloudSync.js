@@ -130,6 +130,15 @@ export async function criarTurma({ nome, disciplina, professor, emailProfessor, 
     professorUid,
   })
 }
+export async function editarTurma(id, { nome, disciplina, professor, emailProfessor, ano }) {
+  await updateDoc(doc(db, 'turmas', id), {
+    nome,
+    disciplina: disciplina || '—',
+    professor: professor || '',
+    emailProfessor: emailProfessor || '',
+    ano,
+  })
+}
 export async function salvarFechamento(turma, chave, data) {
   await updateDoc(doc(db, 'turmas', turma.id), { fechamentos: { ...(turma.fechamentos || {}), [chave]: data } })
 }

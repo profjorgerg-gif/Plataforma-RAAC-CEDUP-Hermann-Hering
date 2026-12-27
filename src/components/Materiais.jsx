@@ -1,9 +1,14 @@
+import { EMAIL_ADMIN } from '../firebaseConfig'
+
 const pasta = `${import.meta.env.BASE_URL}materiais/`
-const VIDEO = 'raac-video-resumo.mp4'
-const SLIDES = 'raac-apresentacao.pptx'
+const MANUAL = 'raac-manual-do-professor.pdf'
 
 // Arquivos em public/materiais. Para trocar um material, substitua o arquivo com o mesmo nome.
-export default function Materiais({ notify }) {
+// A apresentação e o vídeo "geral" não trazem o nome nem o e-mail do Prof. Jorge: são os dos demais professores.
+export default function Materiais({ notify, perfil }) {
+  const geral = Boolean(perfil) && String(perfil.email || '').toLowerCase() !== EMAIL_ADMIN
+  const VIDEO = geral ? 'raac-video-resumo-geral.mp4' : 'raac-video-resumo.mp4'
+  const SLIDES = geral ? 'raac-apresentacao-geral.pptx' : 'raac-apresentacao.pptx'
   const linkVideo = new URL(pasta + VIDEO, window.location.href).href
 
   function copiarLink() {
@@ -18,14 +23,32 @@ export default function Materiais({ notify }) {
       <div className="page-head">
         <div>
           <h1>Materiais de Apoio</h1>
-          <div className="sub">Para explicar a RAAC em sala e publicar no Classroom</div>
+          <div className="sub">Manual do Professor, apresentação para a sala e vídeo para o Classroom</div>
+        </div>
+      </div>
+      <div className="card mat-manual">
+        <img src={`${pasta}raac-manual-do-professor.jpg`} alt="Capa do Manual do Professor" />
+        <div>
+          <h3>Manual do Professor</h3>
+          <p className="mat-texto">
+            Passo a passo completo: regras da nota, calendário do trimestre, uso da folha individual, todas as telas da plataforma e dúvidas
+            frequentes.
+          </p>
+          <div className="mat-botoes">
+            <a className="btn btn-primary" href={pasta + MANUAL} download="RAAC - Manual do Professor.pdf">
+              ⭳ Baixar manual (PDF)
+            </a>
+            <a className="btn btn-ghost" href={pasta + MANUAL} target="_blank" rel="noreferrer">
+              Abrir
+            </a>
+          </div>
         </div>
       </div>
       <div className="grid cols-2">
         <div className="card">
-          <img className="mat-previa" src={`${pasta}raac-apresentacao.jpg`} alt="Primeiro slide da apresentação RAAC 2027" />
+          <img className="mat-previa" src={`${pasta}${geral ? 'raac-apresentacao-geral' : 'raac-apresentacao'}.jpg`} alt="Primeiro slide da apresentação RAAC 2027" />
           <h3>Apresentação para a sala de aula</h3>
-          <p className="mat-texto">PowerPoint com 20 slides, exercício para a turma e roteiro de fala nas anotações de cada slide.</p>
+          <p className="mat-texto">PowerPoint com 20 slides, exercício para a turma e roteiro de fala nas anotações de cada slide.{geral && ' Escreva a sua disciplina e o seu nome no slide 1 e o seu e-mail no slide 18.'}</p>
           <div className="mat-botoes">
             <a className="btn btn-primary" href={pasta + SLIDES} download="RAAC - Apresentação para a turma.pptx">
               ⭳ Baixar PowerPoint

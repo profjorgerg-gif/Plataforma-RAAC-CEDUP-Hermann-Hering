@@ -10,29 +10,6 @@ export default function Turmas({ data, ui, patchUi, actions, alunosDaTurma }) {
 
 function ListaTurmas({ data, patchUi, actions, alunosDaTurma }) {
   const [mostrarForm, setMostrarForm] = useState(false)
-  const [nome, setNome] = useState('')
-  const [disciplina, setDisciplina] = useState('')
-  const [professor, setProfessor] = useState('')
-  const [emailProfessor, setEmailProfessor] = useState('')
-  const [ano, setAno] = useState(String(new Date().getFullYear()))
-
-  function salvarTurma() {
-    if (!nome.trim()) {
-      actions.notify('Informe o nome da turma.')
-      return
-    }
-    const email = emailProfessor.trim()
-    if (email && !/^\S+@\S+\.\S+$/.test(email)) {
-      actions.notify('Confira o e-mail institucional do professor.')
-      return
-    }
-    actions.criarTurma({ nome: nome.trim(), disciplina: disciplina.trim(), professor: professor.trim(), emailProfessor: email, ano: ano.trim() })
-    setNome('')
-    setDisciplina('')
-    setProfessor('')
-    setEmailProfessor('')
-    setMostrarForm(false)
-  }
 
   return (
     <>
@@ -47,41 +24,14 @@ function ListaTurmas({ data, patchUi, actions, alunosDaTurma }) {
       </div>
 
       {mostrarForm && (
-        <div className="card">
-          <h3 style={{ marginBottom: 14 }}>Nova turma</h3>
-          <div className="row">
-            <div className="field">
-              <label>Nome da turma</label>
-              <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: 3º ADM T1" />
-            </div>
-            <div className="field">
-              <label>Disciplina</label>
-              <input type="text" value={disciplina} onChange={(e) => setDisciplina(e.target.value)} placeholder="Ex.: Gestão de Pessoas" />
-            </div>
-          </div>
-          <div className="row">
-            <div className="field">
-              <label>Professor(a)</label>
-              <input type="text" value={professor} onChange={(e) => setProfessor(e.target.value)} placeholder="Nome do(a) professor(a)" />
-            </div>
-            <div className="field">
-              <label>Ano letivo</label>
-              <input type="text" value={ano} onChange={(e) => setAno(e.target.value)} />
-            </div>
-          </div>
-          <div className="field">
-            <label>E-mail institucional do(a) professor(a)</label>
-            <input type="email" value={emailProfessor} onChange={(e) => setEmailProfessor(e.target.value)} placeholder={emailInstitucional({ professor }) || 'Sai na folha, para o pedido de revisão da nota'} />
-          </div>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button className="btn btn-primary" onClick={salvarTurma}>
-              Salvar turma
-            </button>
-            <button className="btn btn-ghost" onClick={() => setMostrarForm(false)}>
-              Cancelar
-            </button>
-          </div>
-        </div>
+        <FormTurma
+          actions={actions}
+          onCancelar={() => setMostrarForm(false)}
+          onSalvar={(dados) => {
+            actions.criarTurma(dados)
+            setMostrarForm(false)
+          }}
+        />
       )}
 
       {data.turmas.length === 0 ? (
@@ -107,9 +57,73 @@ function ListaTurmas({ data, patchUi, actions, alunosDaTurma }) {
   )
 }
 
+function FormTurma({ turma, actions, onSalvar, onCancelar }) {
+  const [nome, setNome] = useState(turma ? turma.nome : '')
+  const [disciplina, setDisciplina] = useState(turma && turma.disciplina !== '—' ? turma.disciplina : '')
+  const [professor, setProfessor] = useState(turma ? turma.professor || '' : '')
+  const [emailProfessor, setEmailProfessor] = useState(turma ? turma.emailProfessor || '' : '')
+  const [ano, setAno] = useState(turma ? String(turma.ano) : String(new Date().getFullYear()))
+
+  function salvar() {
+    if (!nome.trim()) {
+      actions.notify('Informe o nome da turma.')
+      return
+    }
+    if (!/^\d{4}$/.test(ano.trim())) {
+      actions.notify('Informe o ano letivo com quatro números.')
+      return
+    }
+    const email = emailProfessor.trim()
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+      actions.notify('Confira o e-mail institucional do professor.')
+      return
+    }
+    onSalvar({ nome: nome.trim(), disciplina: disciplina.trim(), professor: professor.trim(), emailProfessor: email, ano: ano.trim() })
+  }
+
+  return (
+    <div className="card">
+      <h3 style={{ marginBottom: 14 }}>{turma ? 'Editar turma' : 'Nova turma'}</h3>
+      <div className="row">
+        <div className="field">
+          <label>Nome da turma</label>
+          <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: 3º ADM T1" />
+        </div>
+        <div className="field">
+          <label>Disciplina</label>
+          <input type="text" value={disciplina} onChange={(e) => setDisciplina(e.target.value)} placeholder="Ex.: Gestão de Pessoas" />
+        </div>
+      </div>
+      <div className="row">
+        <div className="field">
+          <label>Professor(a)</label>
+          <input type="text" value={professor} onChange={(e) => setProfessor(e.target.value)} placeholder="Nome do(a) professor(a)" />
+        </div>
+        <div className="field">
+          <label>Ano letivo</label>
+          <input type="text" value={ano} onChange={(e) => setAno(e.target.value)} />
+        </div>
+      </div>
+      <div className="field">
+        <label>E-mail institucional do(a) professor(a)</label>
+        <input type="email" value={emailProfessor} onChange={(e) => setEmailProfessor(e.target.value)} placeholder={emailInstitucional({ professor }) || 'Sai na folha, para o pedido de revisão da nota'} />
+      </div>
+      <div style={{ display: 'flex', gap: 10 }}>
+        <button className="btn btn-primary" onClick={salvar}>
+          {turma ? 'Salvar alterações' : 'Salvar turma'}
+        </button>
+        <button className="btn btn-ghost" onClick={onCancelar}>
+          Cancelar
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function TurmaDetail({ data, ui, patchUi, actions, turma, alunosDaTurma }) {
   const alunos = alunosDaTurma[turma.id] || []
   const outrasTurmas = data.turmas.filter((t) => t.id !== turma.id)
+  const [editando, setEditando] = useState(false)
   const [mostrarAddAluno, setMostrarAddAluno] = useState(false)
   const [nomeAluno, setNomeAluno] = useState('')
   const [matAluno, setMatAluno] = useState('')
@@ -172,15 +186,32 @@ function TurmaDetail({ data, ui, patchUi, actions, turma, alunosDaTurma }) {
             {emailInstitucional(turma) && ` · ${emailInstitucional(turma)}`}
           </div>
         </div>
-        <button
-          className="btn btn-danger btn-sm"
-          onClick={() => {
-            if (window.confirm('Excluir esta turma e todos os seus alunos/registros associados?')) actions.excluirTurma(turma.id)
-          }}
-        >
-          Excluir turma
-        </button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-ghost btn-sm" onClick={() => setEditando((v) => !v)}>
+            Editar turma
+          </button>
+          <button
+            className="btn btn-danger btn-sm"
+            onClick={() => {
+              if (window.confirm('Excluir esta turma e todos os seus alunos/registros associados?')) actions.excluirTurma(turma.id)
+            }}
+          >
+            Excluir turma
+          </button>
+        </div>
       </div>
+
+      {editando && (
+        <FormTurma
+          turma={turma}
+          actions={actions}
+          onCancelar={() => setEditando(false)}
+          onSalvar={(dados) => {
+            actions.editarTurma(turma.id, dados)
+            setEditando(false)
+          }}
+        />
+      )}
 
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
