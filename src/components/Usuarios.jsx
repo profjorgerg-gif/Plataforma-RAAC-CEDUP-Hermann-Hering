@@ -26,7 +26,9 @@ export default function Usuarios({ perfil, notify }) {
       })
   }
 
-  const nome = (u) => u.nome || u.email
+  // Cadastros antigos (criados pelo console) podem não ter e-mail nem nome.
+  const email = (u) => String(u.email || (u.uid === perfil.uid ? perfil.email : '') || '')
+  const nome = (u) => String(u.nome || email(u) || 'Conta sem e-mail registrado')
   const ordenada = (lista || []).slice().sort((a, b) => ORDEM.indexOf(a.role) - ORDEM.indexOf(b.role) || nome(a).localeCompare(nome(b), 'pt-BR'))
 
   return (
@@ -45,12 +47,12 @@ export default function Usuarios({ perfil, notify }) {
         {!erro && !lista && <p>Carregando…</p>}
         {ordenada.map((u) => {
           const [rotulo, cor] = PAPEIS[u.role] || PAPEIS.pendente
-          const fixo = u.uid === perfil.uid || (u.email || '').toLowerCase() === EMAIL_ADMIN
+          const fixo = u.uid === perfil.uid || email(u).toLowerCase() === EMAIL_ADMIN
           return (
             <div className="student-row" key={u.uid} style={{ flexWrap: 'wrap' }}>
               <div style={{ minWidth: 0 }}>
                 <div className="student-name">{nome(u)}</div>
-                <div className="student-mat">{u.email}</div>
+                <div className="student-mat">{email(u) || `Código ${u.uid}`}</div>
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <span className={`badge ${cor}`}>{rotulo}</span>

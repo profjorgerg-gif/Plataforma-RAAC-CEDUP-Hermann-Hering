@@ -15,6 +15,7 @@ import Relatorios from './components/Relatorios.jsx'
 import Criterios from './components/Criterios.jsx'
 import Backup from './components/Backup.jsx'
 import Usuarios from './components/Usuarios.jsx'
+import ProtecaoTela from './components/ProtecaoTela.jsx'
 import Toast from './components/Toast.jsx'
 
 const anoAtual = String(new Date().getFullYear())
@@ -486,6 +487,7 @@ export default function App() {
       <div id="shell">
         <Sidebar menu={MENU} ui={ui} patchUi={patchUi} perfil={perfil} onSair={firebaseAtivo ? sair : null} onBackup={exportarBackup} />
         <main id="content">
+          <ProtecaoTela key={ui.view}>
           {ui.view === 'dashboard' && <Dashboard data={data} ui={ui} patchUi={patchUi} actions={actions} />}
           {ui.view === 'turmas' && (
             <Turmas data={data} ui={ui} patchUi={patchUi} actions={actions} alunosDaTurma={alunosDaTurma} />
@@ -498,6 +500,7 @@ export default function App() {
           {ui.view === 'criterios' && <Criterios data={data} ui={ui} patchUi={patchUi} actions={actions} perfil={perfil} />}
           {ui.view === 'usuarios' && perfil && perfil.role === 'mestre' && <Usuarios perfil={perfil} notify={notify} />}
           {ui.view === 'backup' && <Backup data={data} actions={actions} />}
+          </ProtecaoTela>
         </main>
       </div>
 

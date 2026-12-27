@@ -35,7 +35,7 @@ service cloud.firestore {
       allow update: if mestre()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
         && request.resource.data.role in ['pendente', 'professor', 'mestre', 'bloqueado']
-        && (resource.data.email != 'profjorge.rg@gmail.com' || adminPrincipal());
+        && (resource.data.get('email', '') != 'profjorge.rg@gmail.com' || adminPrincipal());
     }
 
     // Dados: o professor só acessa o que é dele; o administrador acessa tudo.
