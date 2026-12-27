@@ -316,3 +316,5 @@ tbody tr:hover td{background:var(--surface-alt);}
 .mat-manual{display:flex;gap:24px;align-items:center;margin-bottom:20px;}
 .mat-manual img{width:120px;border:1px solid var(--border);border-radius:6px;flex-shrink:0;}
 @media(max-width:560px){.mat-manual{flex-direction:column;align-items:flex-start;}}
+.cal-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 18px;align-items:end;}
+.folha .f-ate{font-size:9.5pt;white-space:nowrap;}

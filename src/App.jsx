@@ -9,6 +9,7 @@ import Login from './components/Login.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import Dashboard from './components/Dashboard.jsx'
 import Turmas from './components/Turmas.jsx'
+import Calendario from './components/Calendario.jsx'
 import Folhas from './components/Folhas.jsx'
 import Criterios from './components/Criterios.jsx'
 import Backup from './components/Backup.jsx'
@@ -254,6 +255,15 @@ export default function App() {
     }
     notify('Situação excluída.')
   }
+  function salvarCalendario(ano, datas) {
+    const calendario = { ...(data.calendario || {}), [ano]: datas }
+    if (firebaseAtivo) {
+      cloud.salvarCalendario(calendario).catch(avisarErro)
+    } else {
+      setData((d) => ({ ...d, calendario }))
+    }
+    notify('Calendário salvo.')
+  }
   function restaurarSituacoesPadrao() {
     if (firebaseAtivo) {
       cloud.restaurarSituacoesPadrao().catch(avisarErro)
@@ -353,6 +363,7 @@ export default function App() {
     salvarSituacao,
     excluirSituacao,
     restaurarSituacoesPadrao,
+    salvarCalendario,
     exportarBackup,
     encerrarAno,
     restaurarBackup,
@@ -362,6 +373,7 @@ export default function App() {
   const MENU = [
     { id: 'dashboard', label: 'Painel', icon: '◧' },
     { id: 'turmas', label: 'Cadastro de Turma', icon: '▤' },
+    { id: 'calendario', label: 'Calendário Letivo', icon: '▦' },
     { id: 'folhas', label: 'Folhas Individuais', icon: '🖶' },
     { id: 'materiais', label: 'Materiais de Apoio', icon: '▶' },
     { id: 'criterios', label: 'Critérios & Config.', icon: '⚙' },
@@ -424,6 +436,7 @@ export default function App() {
           {ui.view === 'turmas' && (
             <Turmas data={data} ui={ui} patchUi={patchUi} actions={actions} alunosDaTurma={alunosDaTurma} />
           )}
+          {ui.view === 'calendario' && <Calendario data={data} ui={ui} patchUi={patchUi} actions={actions} perfil={perfil} />}
           {ui.view === 'folhas' && <Folhas data={data} ui={ui} patchUi={patchUi} actions={actions} alunosDaTurma={alunosDaTurma} />}
           {ui.view === 'materiais' && <Materiais notify={notify} perfil={perfil} />}
           {ui.view === 'criterios' && <Criterios data={data} ui={ui} patchUi={patchUi} actions={actions} perfil={perfil} />}

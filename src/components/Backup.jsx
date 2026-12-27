@@ -36,7 +36,7 @@ export default function Backup({ data, actions, perfil }) {
         <div className="card">
           <h3>Exportar backup</h3>
           <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, margin: '8px 0 16px' }}>
-            Gera um arquivo .json com todas as turmas, alunos e critérios configurados.
+            Gera um arquivo .json com todas as turmas, alunos, calendário e critérios configurados.
           </p>
           <button className="btn btn-primary" onClick={() => actions.exportarBackup()}>
             ⭳ Baixar backup agora

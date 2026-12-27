@@ -26,6 +26,37 @@ export function fmtData(iso) {
   }
 }
 
+export function somarDias(iso, dias) {
+  const [a, m, d] = iso.split('-').map(Number)
+  return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10)
+}
+const diaDaSemana = (iso) => new Date(iso + 'T00:00:00Z').getUTCDay()
+
+// ---------- calendário letivo ----------
+export function datasDoTrimestre(data, periodo, ano) {
+  return ((data.calendario || {})[ano] || {})[periodo] || {}
+}
+// 18 dias antes do prazo das notas; se cair no fim de semana, volta para a sexta-feira.
+export function sugerirFechamento(prazoNotas) {
+  if (!prazoNotas) return ''
+  const dia = somarDias(prazoNotas, -18)
+  return somarDias(dia, { 6: -1, 0: -2 }[diaDaSemana(dia)] || 0)
+}
+export function datasDaRecuperacao(fechamento) {
+  if (!fechamento) return null
+  const entrega = somarDias(fechamento, 15)
+  return { semana1: somarDias(fechamento, 7), semana2: somarDias(fechamento, 14), entrega: somarDias(entrega, { 6: 2, 0: 1 }[diaDaSemana(entrega)] || 0) }
+}
+export function avisosDoTrimestre({ inicio, fim, notas, fechamento }) {
+  const avisos = []
+  if (inicio && fim && fim <= inicio) avisos.push('O fim do trimestre está antes do início.')
+  if (inicio && fechamento && fechamento <= inicio) avisos.push('O fechamento está antes do início do trimestre.')
+  // entrega da folha + 48 horas de revisão precisam caber antes do prazo
+  if (notas && fechamento && notas < somarDias(datasDaRecuperacao(fechamento).entrega, 2))
+    avisos.push('O fechamento está muito perto do prazo das notas: não sobram as 48 horas de revisão depois da entrega.')
+  return avisos
+}
+
 export function criterioLabel(key) {
   const c = CRITERIOS.find((x) => x.key === key)
   return c ? c.label : key

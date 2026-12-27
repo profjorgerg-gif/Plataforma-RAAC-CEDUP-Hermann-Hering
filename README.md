@@ -9,6 +9,8 @@ Assiduidade, Atitude e Comprometimento) do CEDUP Hermann Hering — React + Fire
 - Inclusão, exclusão e troca de aluno de turma
 - Folhas Individuais RAAC (frente e verso) por turma, com nome, matrícula, turma,
   disciplina e e-mail do professor, para salvar em PDF e imprimir no STP
+- Calendário letivo: datas dos trimestres, prazo das notas, fechamento e recuperação,
+  que saem impressas nas folhas
 - Tabela de critérios e descontos editável, impressa nas folhas
 - Materiais de apoio: manual do professor, apresentação em PowerPoint e vídeo-resumo, em `public/materiais/`
   (os arquivos `-geral` não trazem nome nem e-mail e são mostrados aos demais professores)

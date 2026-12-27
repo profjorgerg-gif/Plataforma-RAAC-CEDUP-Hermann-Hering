@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CRITERIOS, PERIODOS, PLANO_PERGUNTAS, LIMITE_POR_CRITERIO } from '../situacoesPadrao'
-import { emailInstitucional } from '../utils'
+import { datasDaRecuperacao, datasDoTrimestre, emailInstitucional, fmtData } from '../utils'
 import bandeira from '../assets/bandeira-sc.png'
 import logo from '../assets/logo-cedup.jpeg'
 
@@ -13,6 +13,11 @@ export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
   const turma = data.turmas.find((t) => t.id === ui.turmaId) || data.turmas[0]
   const alunos = turma ? alunosDaTurma[turma.id] || [] : []
   const [desmarcados, setDesmarcados] = useState([])
+  // vem do calendário; o professor pode ajustar ao dia da sua aula só nesta impressão
+  const doCalendario = datasDoTrimestre(data, ui.periodo, ui.ano).fechamento || ''
+  const [ajuste, setAjuste] = useState(null)
+  const chaveAjuste = `${turma ? turma.id : ''}|${ui.periodo}|${ui.ano}`
+  const fechamento = ajuste && ajuste.chave === chaveAjuste ? ajuste.dia : doCalendario
   const [imprimindo, setImprimindo] = useState(false)
   const escolhidos = useMemo(() => alunos.filter((a) => !desmarcados.includes(a.id)), [alunos, desmarcados])
 
@@ -64,7 +69,7 @@ export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
     )
   }
 
-  const props = { data, turma, periodo: ui.periodo, ano: ui.ano }
+  const props = { data, turma, periodo: ui.periodo, ano: ui.ano, fechamento }
   return (
     <>
       {cabecalho}
@@ -98,7 +103,16 @@ export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
             <label>Ano</label>
             <input type="text" value={ui.ano} onChange={(e) => patchUi({ ano: e.target.value || ui.ano })} />
           </div>
+          <div className="field" style={{ maxWidth: 190 }}>
+            <label htmlFor="folha-fech">Data do fechamento</label>
+            <input id="folha-fech" type="date" value={fechamento} onChange={(e) => setAjuste({ chave: chaveAjuste, dia: e.target.value })} />
+          </div>
         </div>
+        <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 8 }}>
+          {doCalendario
+            ? 'A data do fechamento vem do Calendário Letivo. Ajuste ao dia da sua aula, se precisar. Ela sai impressa na folha.'
+            : 'O fechamento deste trimestre ainda não está no Calendário Letivo. Sem a data, a folha sai com o campo para preencher à mão.'}
+        </p>
         <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
           Na janela que se abre, em <strong>Destino</strong>, escolha <strong>Salvar como PDF</strong>, com escala 100%. Envie o arquivo ao
           STP e peça a impressão <strong>FRENTE E VERSO, virando na borda longa</strong>. São duas páginas por aluno.
@@ -233,7 +247,7 @@ function Identificacao({ aluno, turma, periodo }) {
   )
 }
 
-function Frente({ data, aluno, turma, periodo, ano }) {
+function Frente({ data, aluno, turma, periodo, ano, fechamento }) {
   return (
     <section className="folha">
       <Cabecalho />
@@ -268,7 +282,7 @@ function Frente({ data, aluno, turma, periodo, ano }) {
       </p>
       <table className="f-fech">
         <thead>
-          <tr><th colSpan={5}>FECHAMENTO, DUAS SEMANAS ANTES DO FIM DO TRIMESTRE &nbsp; Data: ___/___/{ano}</th></tr>
+          <tr><th colSpan={5}>FECHAMENTO, DUAS SEMANAS ANTES DO FIM DO TRIMESTRE &nbsp; Data: {fechamento ? fmtData(fechamento) : `___/___/${ano}`}</th></tr>
         </thead>
         <tbody>
           <tr>{CRITERIOS.map((c) => <td key={c.key} className="c"><b>{c.label}</b></td>)}<td className="c"><b>Total de pontos</b></td></tr>
@@ -295,7 +309,8 @@ const FRASES = {
   comprometimento: 'participo e mantenho o foco.',
 }
 
-function Verso({ aluno, turma, periodo, ano }) {
+function Verso({ aluno, turma, periodo, ano, fechamento }) {
+  const datas = datasDaRecuperacao(fechamento)
   return (
     <section className="folha f-verso">
       <div className="f-cola">
@@ -331,7 +346,7 @@ function Verso({ aluno, turma, periodo, ano }) {
         <tbody>
           <tr><td className="c"><b>Período</b></td><td className="c"><b>Novas intercorrências</b></td><td className="c"><b>Nenhuma</b> (2,5)</td><td className="c"><b>Uma</b> (1,5)</td><td className="c"><b>Duas ou mais</b> (0)</td><td className="c"><b>Visto do aluno</b></td></tr>
           {[1, 2].map((i) => (
-            <tr key={i} className="alta"><td className="c">{i}ª semana</td><td />{[0, 1, 2].map((k) => <td key={k} className="c">(&nbsp;&nbsp;&nbsp;&nbsp;)</td>)}<td /></tr>
+            <tr key={i} className="alta"><td className="c">{i}ª semana{datas && <span className="f-ate"> até {fmtData(datas[`semana${i}`]).slice(0, 5)}</span>}</td><td />{[0, 1, 2].map((k) => <td key={k} className="c">(&nbsp;&nbsp;&nbsp;&nbsp;)</td>)}<td /></tr>
           ))}
         </tbody>
       </table>

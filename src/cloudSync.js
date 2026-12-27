@@ -74,7 +74,7 @@ export async function excluirUsuario(uidUsuario) {
 }
 
 export function subscribeToData(onData, perfil, onErro) {
-  const cache = { turmas: [], alunos: [], registros: [], observacoesPeriodo: [], situacoes: SITUACOES_PADRAO }
+  const cache = { turmas: [], alunos: [], registros: [], observacoesPeriodo: [], situacoes: SITUACOES_PADRAO, calendario: {} }
   const emit = () => onData({ ...cache })
 
   const souMestre = perfil.role === 'mestre'
@@ -95,6 +95,7 @@ export function subscribeToData(onData, perfil, onErro) {
     if (snap.exists()) {
       const d = snap.data()
       cache.situacoes = d.situacoes && d.situacoes.length ? d.situacoes : SITUACOES_PADRAO
+      cache.calendario = d.calendario || {}
     } else if (souMestre) {
       setDoc(configRef, { situacoes: SITUACOES_PADRAO }).catch(console.error)
     }
@@ -192,6 +193,10 @@ export async function salvarSituacao(situacoesAtuais, situacao, codigoOriginal) 
 export async function excluirSituacao(situacoesAtuais, codigo) {
   await patchConfig({ situacoes: situacoesAtuais.filter((s) => s.codigo !== codigo) })
 }
+// Calendário letivo: fica na mesma configuração, que só o administrador grava.
+export async function salvarCalendario(calendario) {
+  await patchConfig({ calendario })
+}
 export async function restaurarSituacoesPadrao() {
   await patchConfig({ situacoes: JSON.parse(JSON.stringify(SITUACOES_PADRAO)) })
 }
@@ -251,6 +256,6 @@ export async function restaurarBackupNoFirestore(novoEstado, professorUid, souMe
     }
   }
   if (souMestre) {
-    await setDoc(doc(db, ...CONFIG_PATH), { situacoes: novoEstado.situacoes || SITUACOES_PADRAO })
+    await setDoc(doc(db, ...CONFIG_PATH), { situacoes: novoEstado.situacoes || SITUACOES_PADRAO, calendario: novoEstado.calendario || {} })
   }
 }

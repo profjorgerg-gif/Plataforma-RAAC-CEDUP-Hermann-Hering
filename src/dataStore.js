@@ -21,6 +21,7 @@ export function estadoInicial() {
     registros: [],
     observacoesPeriodo: [],
     situacoes: JSON.parse(JSON.stringify(SITUACOES_PADRAO)),
+    calendario: {},
     professorAtual: '',
   }
 }
@@ -57,6 +58,7 @@ export function sanitizeState(state) {
     registros: state.registros || base.registros,
     observacoesPeriodo: state.observacoesPeriodo || base.observacoesPeriodo,
     situacoes: state.situacoes || base.situacoes,
+    calendario: state.calendario || base.calendario,
     professorAtual: state.professorAtual !== undefined ? state.professorAtual : base.professorAtual,
   }
 }

@@ -31,7 +31,7 @@ export default function Materiais({ notify, perfil }) {
         <div>
           <h3>Manual do Professor</h3>
           <p className="mat-texto">
-            Passo a passo completo: regras da nota, calendário do trimestre, uso da folha individual, cálculo da nota, cadastro das turmas e dúvidas
+            Passo a passo completo: regras da nota, calendário do trimestre, uso da folha individual, cálculo da nota, cadastro das turmas e calendário, dúvidas
             frequentes.
           </p>
           <div className="mat-botoes">
