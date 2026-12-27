@@ -54,10 +54,24 @@ export async function observarPerfil(user, onPerfil, onErro) {
     doc(db, 'usuarios', user.uid),
     (snap) => {
       const role = ehAdminPrincipal(user) ? 'mestre' : snap.exists() ? snap.data().role || 'pendente' : 'bloqueado'
-      onPerfil({ uid: user.uid, email: user.email, role })
+      const d = snap.exists() ? snap.data() : {}
+      onPerfil({ uid: user.uid, email: user.email, role, nomeCompleto: d.nomeCompleto || '', emailInstitucional: d.emailInstitucional || '' })
     },
     onErro
   )
+}
+
+// Nome completo e e-mail institucional, informados pelo próprio professor uma única vez.
+export async function salvarMeusDados(uidUsuario, { nomeCompleto, emailInstitucional }) {
+  await updateDoc(doc(db, 'usuarios', uidUsuario), { nomeCompleto, emailInstitucional })
+}
+// Leva o nome e o e-mail novos para as turmas já cadastradas.
+export async function atualizarProfessorNasTurmas(ids, { professor, emailProfessor }) {
+  for (let i = 0; i < ids.length; i += 400) {
+    const batch = writeBatch(db)
+    ids.slice(i, i + 400).forEach((id) => batch.update(doc(db, 'turmas', id), { professor, emailProfessor }))
+    await batch.commit()
+  }
 }
 
 // ---------- usuários (administrador) ----------
@@ -121,8 +135,9 @@ async function excluirRelacionados(turmaId, perfil) {
 }
 
 // ---------- turmas ----------
-export async function criarTurma({ nome, disciplina, professor, emailProfessor, ano }, professorUid) {
-  await setDoc(doc(db, 'turmas', uid('turma')), {
+export async function criarTurma({ nome, disciplina, professor, emailProfessor, ano }, professorUid, alunos) {
+  const id = uid('turma')
+  await setDoc(doc(db, 'turmas', id), {
     nome,
     disciplina: disciplina || '—',
     professor: professor || '',
@@ -130,6 +145,7 @@ export async function criarTurma({ nome, disciplina, professor, emailProfessor, 
     ano,
     professorUid,
   })
+  if (alunos && alunos.length) await importarAlunos(alunos, id, professorUid)
 }
 export async function editarTurma(id, { nome, disciplina, professor, emailProfessor, ano }) {
   await updateDoc(doc(db, 'turmas', id), {

@@ -40,6 +40,15 @@ export function calendarioDoAno(data, ano) {
 export function datasDoTrimestre(data, periodo, ano) {
   return calendarioDoAno(data, ano)[periodo] || {}
 }
+// Ano letivo em curso ou, se já terminou, o próximo que estiver no calendário.
+export function anoLetivo(calendario) {
+  const todos = { ...CALENDARIO_PADRAO, ...(calendario || {}) }
+  const hoje = todayISO()
+  const fim = (ano) => Object.values(todos[ano] || {}).map((t) => t.fim || '').sort().pop() || ''
+  const abertos = Object.keys(todos).filter((ano) => /^\d{4}$/.test(ano) && fim(ano) >= hoje).sort()
+  return abertos[0] || hoje.slice(0, 4)
+}
+export const emailValido = (e) => /^\S+@\S+\.\S+$/.test(e)
 export function motivoSemAula(iso) {
   if ([0, 6].includes(diaDaSemana(iso))) return 'fim de semana'
   const d = DIAS_SEM_AULA.find(([a, b]) => iso >= a && iso <= b)

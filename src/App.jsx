@@ -3,7 +3,7 @@ import { loadState, saveState, estadoInicial } from './dataStore'
 import { firebaseAtivo, aoMudarAutenticacao, sair } from './firebase'
 import * as cloud from './cloudSync'
 import { SITUACOES_PADRAO, PERIODOS } from './situacoesPadrao'
-import { uid, criarAluno, downloadJSON, carimbo } from './utils'
+import { uid, criarAluno, downloadJSON, carimbo, anoLetivo } from './utils'
 
 import Login from './components/Login.jsx'
 import Sidebar from './components/Sidebar.jsx'
@@ -16,9 +16,28 @@ import Backup from './components/Backup.jsx'
 import Usuarios from './components/Usuarios.jsx'
 import ProtecaoTela from './components/ProtecaoTela.jsx'
 import Materiais from './components/Materiais.jsx'
+import MeusDados from './components/MeusDados.jsx'
 import Toast from './components/Toast.jsx'
 
-const anoAtual = String(new Date().getFullYear())
+const anoAtual = anoLetivo()
+
+// Cópia do nome e do e-mail do professor neste navegador, usada se o banco ainda não os aceitar.
+const chaveDados = (uidConta) => `raac_meus_dados_${uidConta || 'local'}`
+function lerDadosLocais(uidConta) {
+  try {
+    return JSON.parse(localStorage.getItem(chaveDados(uidConta))) || null
+  } catch {
+    return null
+  }
+}
+function guardarDadosLocais(uidConta, dados) {
+  try {
+    if (dados) localStorage.setItem(chaveDados(uidConta), JSON.stringify(dados))
+    else localStorage.removeItem(chaveDados(uidConta))
+  } catch {
+    // sem armazenamento no navegador
+  }
+}
 
 // Cada conta volta no último trimestre usado, para não gerar a folha do período errado.
 const chavePeriodo = (uidConta) => `raac_periodo_${uidConta || 'local'}`
@@ -52,6 +71,8 @@ export default function App() {
     ...lerPeriodo(null),
     sidebarOpen: false,
   })
+  const [dadosLocais, setDadosLocais] = useState(null)
+  const [editandoDados, setEditandoDados] = useState(false)
   const [toast, setToast] = useState(null)
   const toastTimer = useRef(null)
 
@@ -75,6 +96,8 @@ export default function App() {
   useEffect(() => {
     if (!firebaseAtivo) return
     setPerfil(null)
+    setEditandoDados(false)
+    setDadosLocais(lerDadosLocais(user && user.uid))
     setErroConexao(null)
     setData(estadoInicial())
     setUi((u) => ({ ...u, view: 'dashboard', turmaId: null, sidebarOpen: false, ...lerPeriodo(user && user.uid) }))
@@ -84,7 +107,7 @@ export default function App() {
     cloud
       .observarPerfil(
         user,
-        (p) => !cancelado && setPerfil((a) => (a && a.uid === p.uid && a.role === p.role ? a : p)),
+        (p) => !cancelado && setPerfil((a) => (a && Object.keys(p).every((k) => a[k] === p[k]) ? a : p)),
         (err) => !cancelado && falhaConexao(err)
       )
       .then((u) => (cancelado ? u() : (unsub = u)))
@@ -116,7 +139,7 @@ export default function App() {
       cancelado = true
       unsub()
     }
-  }, [perfil])
+  }, [perfil && perfil.uid, perfil && perfil.role])
 
   // Sem Firebase configurado: continua salvando no navegador, como o protótipo.
   useEffect(() => {
@@ -143,17 +166,54 @@ export default function App() {
   }
   const meuUid = perfil ? perfil.uid : null
 
-  // ---------- ações: turmas ----------
-  function criarTurma({ nome, disciplina, professor, emailProfessor, ano }) {
+  // ---------- nome e e-mail do professor ----------
+  const naNuvem = Boolean(perfil && perfil.nomeCompleto && perfil.emailInstitucional)
+  const meusDados = naNuvem ? { nomeCompleto: perfil.nomeCompleto, emailInstitucional: perfil.emailInstitucional } : dadosLocais
+  const minhasTurmas = data.turmas.filter((t) => !firebaseAtivo || t.professorUid === meuUid)
+
+  // Guardado só no navegador: tenta levar para o banco quando ele passar a aceitar.
+  useEffect(() => {
+    if (!firebaseAtivo || !liberado || naNuvem || !dadosLocais) return
+    cloud.salvarMeusDados(meuUid, dadosLocais).then(() => guardarDadosLocais(meuUid, null)).catch(() => {})
+  }, [meuUid, liberado, naNuvem])
+
+  async function salvarMeusDados(novos, atualizarTurmas) {
+    let soLocal = !firebaseAtivo
     if (firebaseAtivo) {
-      cloud.criarTurma({ nome, disciplina, professor, emailProfessor, ano }, meuUid).catch(avisarErro)
+      try {
+        await cloud.salvarMeusDados(meuUid, novos)
+        guardarDadosLocais(meuUid, null)
+      } catch (err) {
+        if (err.code !== 'permission-denied') return avisarErro(err)
+        soLocal = true
+      }
+    }
+    if (soLocal) guardarDadosLocais(meuUid, novos)
+    setDadosLocais(novos)
+    if (atualizarTurmas) {
+      const alvo = { professor: novos.nomeCompleto, emailProfessor: novos.emailInstitucional }
+      const ids = minhasTurmas.map((t) => t.id)
+      if (firebaseAtivo) cloud.atualizarProfessorNasTurmas(ids, alvo).catch(avisarErro)
+      else setData((d) => ({ ...d, turmas: d.turmas.map((t) => ({ ...t, ...alvo })) }))
+    }
+    setEditandoDados(false)
+    notify(soLocal && firebaseAtivo ? 'Dados salvos só neste navegador.' : 'Dados salvos.')
+  }
+
+  // ---------- ações: turmas ----------
+  function criarTurma({ nome, disciplina, professor, emailProfessor, ano }, alunos = []) {
+    const rows = alunos.filter((r) => r.nome.trim())
+    if (firebaseAtivo) {
+      cloud.criarTurma({ nome, disciplina, professor, emailProfessor, ano }, meuUid, rows).catch(avisarErro)
     } else {
+      const id = uid('turma')
       setData((d) => ({
         ...d,
-        turmas: [...d.turmas, { id: uid('turma'), nome, disciplina: disciplina || '—', professor, emailProfessor: emailProfessor || '', ano: ano || anoAtual }],
+        alunos: [...d.alunos, ...rows.map((r) => criarAluno(r.nome.trim(), r.matricula.trim(), id))],
+        turmas: [...d.turmas, { id, nome, disciplina: disciplina || '—', professor, emailProfessor: emailProfessor || '', ano: ano || anoAtual }],
       }))
     }
-    notify('Turma criada.')
+    notify(rows.length ? `Turma criada com ${rows.length} aluno(s).` : 'Turma criada.')
   }
   function editarTurma(id, dados) {
     if (firebaseAtivo) {
@@ -318,7 +378,7 @@ export default function App() {
   function carregarDemo() {
     const turmaId = uid('turma')
     const ano = String(Math.max(2027, Number(anoAtual)))
-    const professorNome = (perfil && perfil.email) || 'Jorge Lima Cardoso'
+    const professorNome = (meusDados && meusDados.nomeCompleto) || (perfil && perfil.email) || 'Jorge Lima Cardoso'
     const nomes = [
       'Ana Beatriz Souza',
       'Carlos Eduardo Lima',
@@ -418,6 +478,22 @@ export default function App() {
       </div>
     )
   }
+  // Primeiro acesso depois da liberação: nome e e-mail, uma única vez.
+  if ((firebaseAtivo && !meusDados) || editandoDados) {
+    return (
+      <>
+        <MeusDados
+          dados={meusDados}
+          turmas={minhasTurmas}
+          notify={notify}
+          onSalvar={salvarMeusDados}
+          onCancelar={meusDados || !firebaseAtivo ? () => setEditandoDados(false) : null}
+          onSair={firebaseAtivo ? sair : null}
+        />
+        {toast && <Toast message={toast} />}
+      </>
+    )
+  }
   return (
     <>
       <div id="topbar">
@@ -429,12 +505,12 @@ export default function App() {
       <div id="overlay" className={ui.sidebarOpen ? 'show' : ''} onClick={() => patchUi({ sidebarOpen: false })} />
 
       <div id="shell">
-        <Sidebar menu={MENU} ui={ui} patchUi={patchUi} perfil={perfil} onSair={firebaseAtivo ? sair : null} />
+        <Sidebar menu={MENU} ui={ui} patchUi={patchUi} perfil={perfil} meusDados={meusDados} onMeusDados={() => setEditandoDados(true)} onSair={firebaseAtivo ? sair : null} />
         <main id="content">
           <ProtecaoTela key={ui.view}>
           {ui.view === 'dashboard' && <Dashboard data={data} ui={ui} patchUi={patchUi} actions={actions} />}
           {ui.view === 'turmas' && (
-            <Turmas data={data} ui={ui} patchUi={patchUi} actions={actions} alunosDaTurma={alunosDaTurma} />
+            <Turmas data={data} ui={ui} patchUi={patchUi} actions={actions} alunosDaTurma={alunosDaTurma} meusDados={meusDados} />
           )}
           {ui.view === 'calendario' && <Calendario data={data} ui={ui} patchUi={patchUi} actions={actions} perfil={perfil} />}
           {ui.view === 'folhas' && <Folhas data={data} ui={ui} patchUi={patchUi} actions={actions} alunosDaTurma={alunosDaTurma} />}

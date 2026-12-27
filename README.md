@@ -5,7 +5,9 @@ Assiduidade, Atitude e Comprometimento) do CEDUP Hermann Hering — React + Fire
 
 ## O que o sistema faz
 
-- Cadastro de turmas, com importação de lista de alunos em PDF (nome + matrícula)
+- Primeiro acesso: o professor informa nome completo e e-mail institucional uma única vez (`usuarios/{uid}`)
+- Turma nova a partir do PDF: nome da turma, disciplina e alunos vêm da lista; o professor vem do cadastro
+  e o ano letivo, do calendário
 - Inclusão, exclusão e troca de aluno de turma
 - Impressão por turma, com os dados do aluno e o e-mail do professor: 2 folhas por aluno,
   frente e verso. Folha do aluno (1ª nota; autoavaliação, plano e 2ª nota) e folha do

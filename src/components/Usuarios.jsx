@@ -28,7 +28,7 @@ export default function Usuarios({ perfil, turmas, notify }) {
 
   // Cadastros antigos (criados pelo console) podem não ter e-mail nem nome.
   const email = (u) => String(u.email || (u.uid === perfil.uid ? perfil.email : '') || '')
-  const nome = (u) => String(u.nome || email(u) || 'Conta sem e-mail registrado')
+  const nome = (u) => String(u.nomeCompleto || u.nome || email(u) || 'Conta sem e-mail registrado')
   function excluir(u) {
     const qtd = turmas.filter((t) => t.professorUid === u.uid).length
     const aviso = qtd ? ` As ${qtd} turma(s) dessa pessoa não são apagadas e só os administradores continuarão a vê-las.` : ''

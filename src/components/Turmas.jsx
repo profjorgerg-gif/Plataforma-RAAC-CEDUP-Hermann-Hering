@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
-import { emailInstitucional, turmaOrigemId } from '../utils'
-import { extrairAlunosDoPdf } from '../rosterPdf'
+import { anoLetivo, emailInstitucional, emailValido, turmaOrigemId } from '../utils'
+import { lerListaDoPdf } from '../rosterPdf'
 
-export default function Turmas({ data, ui, patchUi, actions, alunosDaTurma }) {
+export default function Turmas({ data, ui, patchUi, actions, alunosDaTurma, meusDados }) {
   const turma = ui.turmaId ? data.turmas.find((t) => t.id === ui.turmaId) : null
   if (turma) return <TurmaDetail data={data} ui={ui} patchUi={patchUi} actions={actions} turma={turma} alunosDaTurma={alunosDaTurma} />
-  return <ListaTurmas data={data} patchUi={patchUi} actions={actions} alunosDaTurma={alunosDaTurma} />
+  return <ListaTurmas data={data} patchUi={patchUi} actions={actions} alunosDaTurma={alunosDaTurma} meusDados={meusDados} />
 }
 
-function ListaTurmas({ data, patchUi, actions, alunosDaTurma }) {
+function ListaTurmas({ data, patchUi, actions, alunosDaTurma, meusDados }) {
   const [mostrarForm, setMostrarForm] = useState(false)
 
   return (
@@ -24,11 +24,13 @@ function ListaTurmas({ data, patchUi, actions, alunosDaTurma }) {
       </div>
 
       {mostrarForm && (
-        <FormTurma
+        <NovaTurma
+          data={data}
           actions={actions}
+          meusDados={meusDados}
           onCancelar={() => setMostrarForm(false)}
-          onSalvar={(dados) => {
-            actions.criarTurma(dados)
+          onSalvar={(dados, alunos) => {
+            actions.criarTurma(dados, alunos)
             setMostrarForm(false)
           }}
         />
@@ -57,12 +59,112 @@ function ListaTurmas({ data, patchUi, actions, alunosDaTurma }) {
   )
 }
 
+// Turma nova: o PDF traz a turma, a disciplina e os alunos; o professor vem de "Meus dados"
+// e o ano, do Calendário Letivo.
+function NovaTurma({ data, actions, meusDados, onSalvar, onCancelar }) {
+  const [etapa, setEtapa] = useState('escolher')
+  const [nome, setNome] = useState('')
+  const [disciplina, setDisciplina] = useState('')
+  const [rows, setRows] = useState([])
+  const [faltou, setFaltou] = useState([])
+  const professor = (meusDados && meusDados.nomeCompleto) || ''
+  const emailProfessor = (meusDados && meusDados.emailInstitucional) || ''
+  const ano = anoLetivo(data.calendario)
+
+  async function onArquivo(e) {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    setEtapa('lendo')
+    try {
+      const { turma, alunos } = await lerListaDoPdf(file)
+      setNome(turma.nome)
+      setDisciplina(turma.disciplina)
+      setRows(alunos)
+      setFaltou([!turma.nome && 'o nome da turma', !turma.disciplina && 'a disciplina', !alunos.length && 'os alunos'].filter(Boolean))
+      setEtapa('conferir')
+    } catch (err) {
+      console.error(err)
+      actions.notify('Não foi possível ler o PDF. Preencha a turma à mão.')
+      setEtapa('conferir')
+    }
+  }
+
+  function salvar() {
+    if (!nome.trim()) return actions.notify('Informe o nome da turma.')
+    if (!disciplina.trim()) return actions.notify('Informe a disciplina.')
+    const igual = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase()
+    const repetida = data.turmas.some((t) => igual(t.nome, nome) && igual(t.disciplina, disciplina) && igual(t.ano, ano) && igual(t.professor, professor))
+    if (repetida && !window.confirm(`A turma ${nome.trim()} de ${disciplina.trim()} já está cadastrada em ${ano}. Cadastrar outra?`)) return
+    onSalvar({ nome: nome.trim(), disciplina: disciplina.trim(), professor, emailProfessor, ano }, rows)
+  }
+
+  if (etapa !== 'conferir') {
+    return (
+      <div className="card">
+        <h3 style={{ marginBottom: 6 }}>Nova turma</h3>
+        <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, marginBottom: 14 }}>
+          Escolha a lista de alunos em PDF, do Professor On-line. A plataforma preenche a turma, a disciplina e os alunos.
+        </p>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <label className="btn btn-primary" style={{ margin: 0 }}>
+            {etapa === 'lendo' ? 'Lendo…' : '⭱ Escolher lista (PDF)'}
+            <input id="nova-pdf" type="file" accept="application/pdf" style={{ display: 'none' }} onChange={onArquivo} disabled={etapa === 'lendo'} />
+          </label>
+          <button className="btn btn-ghost" onClick={() => setEtapa('conferir')}>
+            Preencher sem PDF
+          </button>
+          <button className="btn btn-ghost" onClick={onCancelar}>
+            Cancelar
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="card">
+      <h3 style={{ marginBottom: 14 }}>Confira a turma</h3>
+      {faltou.length > 0 && (
+        <p role="alert" style={{ color: 'var(--insuficiente)', fontSize: 13.5, marginBottom: 12 }}>
+          O PDF não trouxe {faltou.join(faltou.length > 2 ? ', ' : ' nem ')}. Complete antes de salvar.
+        </p>
+      )}
+      <div className="row">
+        <div className="field">
+          <label htmlFor="nt-nome">Nome da turma</label>
+          <input id="nt-nome" type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: 3º ADM T1" />
+        </div>
+        <div className="field">
+          <label htmlFor="nt-disc">Disciplina</label>
+          <input id="nt-disc" type="text" value={disciplina} onChange={(e) => setDisciplina(e.target.value)} placeholder="Ex.: Gestão de Pessoas" />
+        </div>
+      </div>
+      <div id="nt-auto" className="nt-auto">
+        <span><b>Professor(a)</b>{professor || '—'}</span>
+        <span><b>E-mail institucional</b>{emailProfessor || '—'}</span>
+        <span><b>Ano letivo</b>{ano}</span>
+      </div>
+      {rows.length > 0 && <TabelaAlunos rows={rows} setRows={setRows} />}
+      <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
+        <button className="btn btn-primary" onClick={salvar}>
+          {rows.length ? `Salvar turma com ${rows.length} aluno(s)` : 'Salvar turma'}
+        </button>
+        <button className="btn btn-ghost" onClick={onCancelar}>
+          Cancelar
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// Só para editar uma turma que já existe.
 function FormTurma({ turma, actions, onSalvar, onCancelar }) {
-  const [nome, setNome] = useState(turma ? turma.nome : '')
-  const [disciplina, setDisciplina] = useState(turma && turma.disciplina !== '—' ? turma.disciplina : '')
-  const [professor, setProfessor] = useState(turma ? turma.professor || '' : '')
-  const [emailProfessor, setEmailProfessor] = useState(turma ? turma.emailProfessor || '' : '')
-  const [ano, setAno] = useState(turma ? String(turma.ano) : String(new Date().getFullYear()))
+  const [nome, setNome] = useState(turma.nome)
+  const [disciplina, setDisciplina] = useState(turma.disciplina !== '—' ? turma.disciplina : '')
+  const [professor, setProfessor] = useState(turma.professor || '')
+  const [emailProfessor, setEmailProfessor] = useState(turma.emailProfessor || '')
+  const [ano, setAno] = useState(String(turma.ano))
 
   function salvar() {
     if (!nome.trim()) {
@@ -74,7 +176,7 @@ function FormTurma({ turma, actions, onSalvar, onCancelar }) {
       return
     }
     const email = emailProfessor.trim()
-    if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+    if (email && !emailValido(email)) {
       actions.notify('Confira o e-mail institucional do professor.')
       return
     }
@@ -83,7 +185,7 @@ function FormTurma({ turma, actions, onSalvar, onCancelar }) {
 
   return (
     <div className="card">
-      <h3 style={{ marginBottom: 14 }}>{turma ? 'Editar turma' : 'Nova turma'}</h3>
+      <h3 style={{ marginBottom: 14 }}>Editar turma</h3>
       <div className="row">
         <div className="field">
           <label>Nome da turma</label>
@@ -110,7 +212,7 @@ function FormTurma({ turma, actions, onSalvar, onCancelar }) {
       </div>
       <div style={{ display: 'flex', gap: 10 }}>
         <button className="btn btn-primary" onClick={salvar}>
-          {turma ? 'Salvar alterações' : 'Salvar turma'}
+          Salvar alterações
         </button>
         <button className="btn btn-ghost" onClick={onCancelar}>
           Cancelar
@@ -144,7 +246,7 @@ function TurmaDetail({ data, ui, patchUi, actions, turma, alunosDaTurma }) {
     setLendoPdf(true)
     actions.notify('Lendo arquivo PDF…')
     try {
-      const rows = await extrairAlunosDoPdf(file)
+      const { alunos: rows } = await lerListaDoPdf(file)
       if (rows.length === 0) {
         actions.notify('Não foi possível identificar alunos no PDF. Adicione manualmente.')
       } else {
@@ -351,43 +453,7 @@ function ImportPreview({ turma, rows, setRows, onCancelar, onConfirmar }) {
         <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, marginBottom: 14 }}>
           {rows.length} registro(s) encontrado(s) no arquivo. Corrija nome/matrícula se necessário e remova linhas indevidas antes de confirmar.
         </p>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Nome</th>
-                <th>Matrícula</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={i}>
-                  <td>
-                    <input
-                      type="text"
-                      value={r.nome}
-                      onChange={(e) => setRows(rows.map((row, idx) => (idx === i ? { ...row, nome: e.target.value } : row)))}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="text"
-                      style={{ width: 140 }}
-                      value={r.matricula}
-                      onChange={(e) => setRows(rows.map((row, idx) => (idx === i ? { ...row, matricula: e.target.value } : row)))}
-                    />
-                  </td>
-                  <td>
-                    <button className="btn btn-sm btn-danger" onClick={() => setRows(rows.filter((_, idx) => idx !== i))}>
-                      Remover
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TabelaAlunos rows={rows} setRows={setRows} />
         <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
           <button className="btn btn-primary" onClick={onConfirmar}>
             Confirmar importação ({rows.length})
@@ -398,5 +464,47 @@ function ImportPreview({ turma, rows, setRows, onCancelar, onConfirmar }) {
         </div>
       </div>
     </>
+  )
+}
+
+function TabelaAlunos({ rows, setRows }) {
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Matrícula</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i}>
+              <td>
+                <input
+                  type="text"
+                  value={r.nome}
+                  onChange={(e) => setRows(rows.map((row, idx) => (idx === i ? { ...row, nome: e.target.value } : row)))}
+                />
+              </td>
+              <td>
+                <input
+                  type="text"
+                  style={{ width: 140 }}
+                  value={r.matricula}
+                  onChange={(e) => setRows(rows.map((row, idx) => (idx === i ? { ...row, matricula: e.target.value } : row)))}
+                />
+              </td>
+              <td>
+                <button className="btn btn-sm btn-danger" onClick={() => setRows(rows.filter((_, idx) => idx !== i))}>
+                  Remover
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

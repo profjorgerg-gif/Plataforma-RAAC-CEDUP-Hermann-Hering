@@ -326,3 +326,5 @@ tbody tr:hover td{background:var(--surface-alt);}
 .f-decl li{margin-bottom:1mm;}
 .folha .f-peq{font-size:9pt;padding:0;white-space:nowrap;}
 .f-decl .f-disp{margin-bottom:1.5mm;}
+.nt-auto{display:flex;flex-wrap:wrap;gap:8px 32px;background:var(--bg,#F2F4F2);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:16px;font-size:14px;}
+.nt-auto b{display:block;font-size:12px;color:var(--text-secondary);}

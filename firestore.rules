@@ -32,6 +32,11 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email
         && (request.resource.data.role == 'pendente'
             || (adminPrincipal() && request.resource.data.role == 'mestre'));
+      // O próprio professor informa o nome completo e o e-mail institucional, e nada mais.
+      allow update: if liberado() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nomeCompleto', 'emailInstitucional'])
+        && request.resource.data.nomeCompleto is string && request.resource.data.nomeCompleto.size() <= 120
+        && request.resource.data.emailInstitucional is string && request.resource.data.emailInstitucional.size() <= 120;
       allow update: if mestre()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
         && request.resource.data.role in ['pendente', 'professor', 'mestre', 'bloqueado']
