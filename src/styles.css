@@ -236,6 +236,10 @@ tbody tr:hover td{background:var(--surface-alt);}
 .f-cab span{color:#0F243E;}
 .f-ass{display:flex;justify-content:space-around;margin-top:12mm;text-align:center;}
 .f-ass div{width:66mm;border-top:1px solid #000;padding-top:1mm;}
+.folha{position:relative;}
+.folha.f-verso{padding-right:22mm;}
+.f-cola{position:absolute;right:5mm;top:9mm;bottom:9mm;width:14mm;border:1px dashed #7F7F7F;color:#595959;font:9.5pt Arial,sans-serif;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:center;gap:2mm;white-space:nowrap;}
+.f-cola b{font-size:11pt;}
 #folhas-print{display:none;}
 @media print{
   body.imprimindo-folhas{background:#fff;}

@@ -109,7 +109,8 @@ export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
           </div>
         </div>
         <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
-          Na janela de impressão, marque <strong>frente e verso, virar na borda longa</strong>, escala 100%.
+          Na janela de impressão, marque <strong>frente e verso, virar na borda longa</strong>, escala 100%. Assim, a faixa de colar do verso
+          fica atrás da margem esquerda da frente.
         </p>
       </div>
 
@@ -281,7 +282,7 @@ function Frente({ data, aluno, turma, periodo, ano, preenchida }) {
 
 const NIVEIS = [['Excelente', 'sempre'], ['Bom', 'quase sempre'], ['Regular', 'às vezes'], ['Insuficiente', 'raramente']]
 const FRASES = {
-  responsabilidade: 'trago o material e cumpro os prazos.',
+  responsabilidade: 'trago o material e cumpro prazos.',
   assiduidade: 'estou presente e chego no horário.',
   atitude: 'respeito as regras e as pessoas.',
   comprometimento: 'participo e mantenho o foco.',
@@ -293,7 +294,10 @@ function Verso({ data, aluno, turma, periodo, ano, preenchida }) {
   const plano = rec && rec.plano
   const semanasProntas = rec && rec.concluida
   return (
-    <section className="folha">
+    <section className="folha f-verso">
+      <div className="f-cola">
+        <b>COLE AQUI NO CADERNO</b> (passe cola só nesta faixa, depois de encerrada a avaliação)
+      </div>
       <Cabecalho />
       <h1>Folha Individual RAAC {ano} – Autoavaliação e Plano de Melhoria</h1>
       <p className="f-quem"><b>{aluno.nome}</b> · Matrícula {aluno.matricula || '______'} · {turma.nome} · {turma.disciplina} · {periodo}</p>
