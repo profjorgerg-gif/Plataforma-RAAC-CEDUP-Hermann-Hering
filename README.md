@@ -23,7 +23,7 @@ e Comprometimento) do CEDUP Hermann Hering — React + Firebase.
 
 ## Estado atual
 
-Login com Google (ou e-mail e senha) e dados no Firestore. Contas novas ficam
+Login com Google e dados no Firestore. Contas novas ficam
 pendentes até o administrador liberar em **Usuários**. As regras de segurança
 estão em `firestore.rules` e são publicadas pelo console do Firebase.
 

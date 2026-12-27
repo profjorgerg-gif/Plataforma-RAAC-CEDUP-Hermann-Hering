@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth'
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 import { firebaseConfig, firebaseAtivo } from './firebaseConfig'
 
@@ -26,10 +26,6 @@ export function aoMudarAutenticacao(callback) {
     return () => {}
   }
   return onAuthStateChanged(auth, callback)
-}
-
-export function entrar(email, senha) {
-  return signInWithEmailAndPassword(auth, email, senha)
 }
 
 export function entrarComGoogle() {
