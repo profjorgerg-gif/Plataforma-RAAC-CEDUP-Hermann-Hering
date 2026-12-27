@@ -50,15 +50,19 @@ function diaDeAula(iso, passo) {
   while (motivoSemAula(dia)) dia = somarDias(dia, passo)
   return dia
 }
-// 18 dias antes do prazo das notas (ou do fim do trimestre, sem prazo definido);
+// 25 dias antes do prazo das notas (ou do fim do trimestre, sem prazo definido);
 // se não houver aula nesse dia, volta para o dia de aula anterior.
 export function sugerirFechamento({ notas, fim }) {
   const limite = notas || fim
-  return limite ? diaDeAula(somarDias(limite, -18), -1) : ''
+  return limite ? diaDeAula(somarDias(limite, -25), -1) : ''
 }
-export function datasDaRecuperacao(fechamento) {
+// Fechamento da 1ª nota -> entrega na aula seguinte (uma semana) -> duas semanas
+// de recuperação -> entrega da 2ª nota, na aula do último dia ou na próxima.
+export function datasDasEtapas(fechamento) {
   if (!fechamento) return null
-  return { semana1: somarDias(fechamento, 7), semana2: somarDias(fechamento, 14), entrega: diaDeAula(somarDias(fechamento, 15), 1) }
+  const entrega1 = diaDeAula(somarDias(fechamento, 7), 1)
+  const semana2 = somarDias(entrega1, 14)
+  return { entrega1, semana1: somarDias(entrega1, 7), semana2, entrega2: diaDeAula(semana2, 1) }
 }
 export function avisosDoTrimestre({ inicio, fim, notas, fechamento }) {
   const avisos = []
@@ -66,9 +70,9 @@ export function avisosDoTrimestre({ inicio, fim, notas, fechamento }) {
   if (inicio && fim && fim <= inicio) avisos.push('O fim do trimestre está antes do início.')
   if (inicio && fechamento && fechamento <= inicio) avisos.push('O fechamento está antes do início do trimestre.')
   if (fechamento && motivoSemAula(fechamento)) avisos.push(`O fechamento cai em dia sem aula: ${motivoSemAula(fechamento)}.`)
-  // entrega da folha + 48 horas de revisão precisam caber antes do limite
-  if (limite && fechamento && limite < somarDias(datasDaRecuperacao(fechamento).entrega, 2))
-    avisos.push(`O fechamento está muito perto ${notas ? 'do prazo das notas' : 'do fim do trimestre'}: não sobram as 48 horas de revisão depois da entrega.`)
+  // entrega da 2ª nota + 48 horas de revisão precisam caber antes do limite
+  if (limite && fechamento && limite < somarDias(datasDasEtapas(fechamento).entrega2, 2))
+    avisos.push(`O fechamento está muito perto ${notas ? 'do prazo das notas' : 'do fim do trimestre'}: não sobram as 48 horas de revisão depois da 2ª nota.`)
   return avisos
 }
 

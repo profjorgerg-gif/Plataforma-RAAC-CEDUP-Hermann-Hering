@@ -7,20 +7,22 @@ Assiduidade, Atitude e Comprometimento) do CEDUP Hermann Hering — React + Fire
 
 - Cadastro de turmas, com importação de lista de alunos em PDF (nome + matrícula)
 - Inclusão, exclusão e troca de aluno de turma
-- Impressão por turma, com os dados do aluno e o e-mail do professor: Folha Individual
-  (frente e verso), Recibo de Entrega e uma página EM BRANCO, que mantém o par frente e verso
+- Impressão por turma, com os dados do aluno e o e-mail do professor: 2 folhas por aluno,
+  frente e verso. Folha do aluno (1ª nota; autoavaliação, plano e 2ª nota) e folha do
+  professor (recibo da 1ª etapa; registros da recuperação e recibo da 2ª etapa)
 - Calendário letivo (2027 já preenchido em `src/calendarioPadrao.js`): datas dos trimestres, prazo das notas, fechamento e recuperação,
   que saem impressas nas folhas
 - Tabela de critérios e descontos editável, impressa nas folhas
-- Materiais de apoio: manual do professor, apresentação em PowerPoint e vídeo-resumo, em `public/materiais/`
+- Materiais de apoio: manual do professor, apresentação em PowerPoint, vídeo-resumo para o aluno e dois vídeos
+  institucionais (plataforma e formulários, iguais para todos os perfis), em `public/materiais/`
   (os arquivos `-geral` não trazem nome nem e-mail e são mostrados aos demais professores)
 - Encerramento do ano letivo: backup obrigatório e limpeza das turmas
 - Backup manual (exportar/restaurar), no menu Backup
 
 ## Registros e notas
 
-Os registros, a nota e a recuperação ficam na folha em papel. A nota final vai para o
-recibo e é lançada no Professor On-line, para não haver lançamento em dois sistemas.
+Os registros, as duas notas e a recuperação ficam nas folhas em papel. As notas vão para
+os recibos e são lançadas no Professor On-line, para não haver lançamento em dois sistemas.
 O lançamento digital existiu até a versão `9b0d174` e foi retirado em 27/12/2026.
 
 ## Estado atual

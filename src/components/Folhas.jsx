@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CRITERIOS, PERIODOS, PLANO_PERGUNTAS, LIMITE_POR_CRITERIO } from '../situacoesPadrao'
-import { datasDaRecuperacao, datasDoTrimestre, emailInstitucional, fmtData } from '../utils'
+import { datasDasEtapas, datasDoTrimestre, emailInstitucional, fmtData } from '../utils'
 import bandeira from '../assets/bandeira-sc.png'
 import logo from '../assets/logo-cedup.jpeg'
 
 const n1 = (v) => Number(v).toFixed(1).replace('.', ',')
-const LINHAS = 10
+const LINHAS = 9
 // abre o manual na página dos formulários com setas
-const COMO_PREENCHER = `${import.meta.env.BASE_URL}materiais/raac-manual-do-professor.pdf#page=10`
+const COMO_PREENCHER = `${import.meta.env.BASE_URL}materiais/raac-manual-do-professor.pdf#page=11`
 
 // Folha Individual RAAC (frente e verso), igual ao documento do projeto.
 export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
@@ -122,7 +122,7 @@ export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
         </p>
         <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
           Na janela que se abre, em <strong>Destino</strong>, escolha <strong>Salvar como PDF</strong>, com escala 100%. Envie o arquivo ao
-          STP e peça a impressão <strong>FRENTE E VERSO, virando na borda longa</strong>. São quatro páginas (duas folhas) por aluno: frente, verso, recibo e uma em branco.
+          STP e peça a impressão <strong>FRENTE E VERSO, virando na borda longa</strong>. São quatro páginas (duas folhas) por aluno: a do aluno e a do professor.
         </p>
       </div>
 
@@ -158,8 +158,8 @@ export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
           <div className="folhas-previa">
             <div className="folha-mini"><Frente aluno={escolhidos[0]} {...props} /></div>
             <div className="folha-mini"><Verso aluno={escolhidos[0]} {...props} /></div>
-            <div className="folha-mini"><Recibo aluno={escolhidos[0]} {...props} /></div>
-            <div className="folha-mini"><EmBranco /></div>
+            <div className="folha-mini"><Recibo1 aluno={escolhidos[0]} {...props} /></div>
+            <div className="folha-mini"><Recibo2 aluno={escolhidos[0]} {...props} /></div>
           </div>
         </div>
       )}
@@ -171,8 +171,8 @@ export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
               <div key={a.id}>
                 <Frente aluno={a} {...props} />
                 <Verso aluno={a} {...props} />
-                <Recibo aluno={a} {...props} />
-                <EmBranco />
+                <Recibo1 aluno={a} {...props} />
+                <Recibo2 aluno={a} {...props} />
               </div>
             ))}
           </div>,
@@ -199,69 +199,98 @@ function Cabecalho() {
   )
 }
 
-function Assinaturas() {
+const P_ = '(\u00a0\u00a0\u00a0\u00a0)'
+const LINHA_EMAIL = '______________________________'
+
+function Ciente({ ano }) {
   return (
-    <div className="f-ass">
-      <div>Assinatura do aluno(a)</div>
-      <div>Assinatura do professor</div>
-    </div>
+    <>
+      <p className="f-rec-ass"><span style={{ flex: 'none', whiteSpace: 'nowrap' }}><b>Ciente em</b> ____/____/{ano}, às ____h____</span><span><b>Aluno(a):</b> <i /></span></p>
+      <p className="f-rec-ass"><span style={{ flex: 'none' }}><b>Testemunha</b> (se o aluno se recusar a assinar):</span><span><i /></span></p>
+    </>
+  )
+}
+function Controle({ ano, nota }) {
+  return (
+    <table>
+      <thead><tr><th colSpan={3}>CONTROLE DO PROFESSOR</th></tr></thead>
+      <tbody>
+        <tr className="alta"><td style={{ width: '42%' }}>{P_} {nota} lançada no Professor On-line</td><td>Data: ____/____/{ano}</td><td style={{ width: '24%' }}>Rubrica:</td></tr>
+        <tr className="alta"><td>{P_} Revisão pedida em ____/____</td><td>Nota após a revisão: ______</td><td>Rubrica:</td></tr>
+      </tbody>
+    </table>
   )
 }
 
-// Terceira página: fica com o professor e serve de base para o Professor On-line.
-function Recibo({ aluno, turma, periodo, ano, fechamento }) {
-  const linha = '______________________________'
+// Folha do professor, frente: ciência da 1ª nota e do plano entregue.
+function Recibo1({ aluno, turma, periodo, ano }) {
   return (
     <section className="folha f-rec">
       <Cabecalho />
-      <h1>Recibo de Entrega da Avaliação – RAAC {ano}</h1>
-      <p className="f-via">Via do professor</p>
+      <h1>RAAC {ano} – Recibo da 1ª Etapa: Avaliação e Plano</h1>
+      <p className="f-via">Folha do professor</p>
       <Identificacao aluno={aluno} turma={turma} periodo={periodo} />
       <table>
-        <thead>
-          <tr><th style={{ width: '30%' }}>NOTA RAAC</th><th>ITENS REGISTRADOS (ex.: 2.1, 4.1, 4.2)</th><th style={{ width: '22%' }}>PONTOS</th></tr>
-        </thead>
+        <thead><tr><th style={{ width: '30%' }}>CRITÉRIO</th><th>ITENS REGISTRADOS (ex.: 2.1, 4.1, 4.2)</th><th style={{ width: '22%' }}>PONTOS</th></tr></thead>
         <tbody>
           {CRITERIOS.map((c) => (
             <tr key={c.key} className="alta"><td><b>{c.label}</b></td><td /><td className="c">____ (máx. {n1(LIMITE_POR_CRITERIO)})</td></tr>
           ))}
-          <tr className="alta"><td colSpan={2}>(&nbsp;&nbsp;&nbsp;&nbsp;) Sem registros no trimestre &nbsp; Fechamento em {fechamento ? fmtData(fechamento) : `___/___/${ano}`}</td><td className="c"><b>Total:</b> ______</td></tr>
+          <tr className="alta"><td colSpan={2}>{P_} Sem registros no trimestre</td><td className="c"><b>Total:</b> ______</td></tr>
         </tbody>
       </table>
       <table className="f-notas">
-        <thead><tr><th>NOTA RAAC</th><th>PLANO (até 5,0)</th><th>CUMPRIMENTO (até 5,0)</th><th>RECUPERAÇÃO</th><th>NOTA FINAL*</th></tr></thead>
-        <tbody><tr><td /><td /><td /><td /><td className="f-final" /></tr></tbody>
+        <thead><tr><th style={{ width: '38%' }}>1ª NOTA: RAAC (10,0 − total)</th><th>PLANO DE MELHORIA ENTREGUE (pontos para a 2ª nota)</th></tr></thead>
+        <tbody><tr><td className="f-final" /><td className="c">1. ____ &nbsp; 2. ____ &nbsp; 3. ____ &nbsp; 4. ____ &nbsp; <b>Total: ____ / 5,0</b></td></tr></tbody>
       </table>
-      <p className="f-nota">* Prevalece a maior nota entre a RAAC e a recuperação.</p>
       <div className="f-decl">
-        <h2>Declaração do aluno</h2>
-        <p>Recebi a minha Folha Individual RAAC e conferi os registros e as notas acima. Estou ciente de que:</p>
+        <h2>Ciência do aluno: 1ª nota e plano</h2>
+        <p className="f-disp">{P_} <b>Nota 10,0:</b> dispensado do plano e da recuperação.</p>
+        <p>Recebi a Folha do Aluno, com a minha avaliação e, se for o caso, o meu Plano de Melhoria. Conferi os registros e a 1ª nota. Estou ciente de que:</p>
         <ul>
-          <li>devo guardar a folha colada no caderno;</li>
-          <li>o pedido de revisão deve ser enviado, em até 48 horas, ao <span style={{ whiteSpace: 'nowrap' }}>e-mail</span> institucional do professor: <b>{emailInstitucional(turma) || linha}</b>;</li>
-          <li>o pedido deve ter foto da frente e do verso da folha;</li>
-          <li>sem a folha, o pedido será analisado somente pelos registros do professor, e a nota lançada será mantida se eles não indicarem erro.</li>
+          <li>devo colar a folha no caderno e cumprir o plano no período de recuperação;</li>
+          <li>a 2ª nota depende do plano e do seu cumprimento, e prevalece a maior das duas;</li>
+          <li>novo registro que não contar na 2ª nota passa para o próximo trimestre;</li>
+          <li>posso pedir revisão da 1ª nota em até 48 horas, pelo e-mail <b>{emailInstitucional(turma) || LINHA_EMAIL}</b>, com foto da frente e do verso da folha.</li>
         </ul>
-        <p className="f-rec-ass"><span style={{ flex: 'none', whiteSpace: 'nowrap' }}><b>Recebido em</b> ____/____/{ano}, às ____h____</span><span><b>Aluno(a):</b> <i /></span></p>
-        <p className="f-rec-ass"><span style={{ flex: 'none' }}><b>Testemunha</b> (se o aluno se recusar a assinar):</span><span><i /></span></p>
+        <Ciente ano={ano} />
       </div>
-      <table>
-        <thead><tr><th colSpan={3}>CONTROLE DO PROFESSOR</th></tr></thead>
-        <tbody>
-          <tr className="alta"><td style={{ width: '40%' }}>(&nbsp;&nbsp;&nbsp;&nbsp;) Nota lançada no Professor On-line</td><td>Data: ____/____/{ano}</td><td>Rubrica:</td></tr>
-          <tr className="alta"><td>(&nbsp;&nbsp;&nbsp;&nbsp;) Revisão pedida em ____/____</td><td>Nota após a revisão: ______</td><td>Rubrica:</td></tr>
-        </tbody>
-      </table>
+      <Controle ano={ano} nota="1ª nota" />
     </section>
   )
 }
 
-// Quarta página: mantém o par frente e verso quando a turma toda é impressa de uma vez.
-function EmBranco() {
+// Folha do professor, verso: registros da recuperação e ciência da 2ª nota.
+function Recibo2({ aluno, turma, periodo, ano, fechamento }) {
+  const d = datasDasEtapas(fechamento)
   return (
-    <section className="folha f-branco">
-      <b>EM BRANCO</b>
-      <span>Verso do recibo. Página mantida para a impressão frente e verso.</span>
+    <section className="folha f-rec">
+      <Cabecalho />
+      <h1>RAAC {ano} – Recibo da 2ª Etapa: Recuperação</h1>
+      <p className="f-via">Folha do professor</p>
+      <p className="f-quem"><b>{aluno.nome}</b> · Matrícula {aluno.matricula || '______'} · {turma.nome} · {turma.disciplina} · {periodo}</p>
+      <table className="f-reg">
+        <thead>
+          <tr><th colSpan={5}>REGISTROS DEPOIS DA 1ª NOTA</th></tr>
+          <tr><th style={{ width: '13%' }}>DATA</th><th style={{ width: '9%' }}>ITEM</th><th>ASSINATURA DO ALUNO (ciente)</th><th style={{ width: '23%' }}>TESTEMUNHA (se recusar)</th><th style={{ width: '25%' }}>CONTA EM</th></tr>
+        </thead>
+        <tbody>{Array.from({ length: 5 }, (_, i) => <tr key={i} style={{ height: '7mm' }}><td /><td /><td /><td /><td className="c f-peq">( &nbsp; ) 2ª nota &nbsp;( &nbsp; ) próx. trim.</td></tr>)}</tbody>
+      </table>
+      <table>
+        <thead><tr><th style={{ width: '32%' }}>CUMPRIMENTO DO PLANO</th><th>Nº de registros</th><th>Nenhum (2,5)</th><th>Um (1,5)</th><th>Dois ou mais (0)</th></tr></thead>
+        <tbody>{[1, 2].map((i) => <tr key={i} className="alta"><td><b>{i}ª semana</b>{d ? `, até ${fmtData(d[`semana${i}`]).slice(0, 5)}` : ', até ___/___'}</td><td />{[0, 1, 2].map((k) => <td key={k} className="c">{P_}</td>)}</tr>)}</tbody>
+      </table>
+      <table className="f-notas">
+        <thead><tr><th>PLANO (até 5,0)</th><th>CUMPRIMENTO (até 5,0)</th><th>2ª NOTA: RECUPERAÇÃO</th><th>1ª NOTA: RAAC</th><th>NOTA FINAL*</th></tr></thead>
+        <tbody><tr><td /><td /><td className="f-final" /><td /><td className="f-final" /></tr></tbody>
+      </table>
+      <p className="f-nota">* Prevalece a maior entre a 1ª e a 2ª nota. Marque “2ª nota” se o aluno está em recuperação e o registro é das duas semanas. Se não contar em nenhuma nota, marque “próx. trim.” e copie para a nova folha.</p>
+      <div className="f-decl">
+        <h2>Ciência do aluno: 2ª nota e nota final</h2>
+        <p>Conferi os registros da recuperação, a 2ª nota e a nota final, também anotadas na minha folha. Estou ciente de que posso pedir revisão da 2ª nota em até 48 horas, pelo mesmo e-mail, com foto da frente e do verso. Sem a folha, valem os registros do professor.</p>
+        <Ciente ano={ano} />
+      </div>
+      <Controle ano={ano} nota="2ª nota" />
     </section>
   )
 }
@@ -300,7 +329,8 @@ function Frente({ data, aluno, turma, periodo, ano, fechamento }) {
   return (
     <section className="folha">
       <Cabecalho />
-      <h1>Folha Individual RAAC {ano} – Controle e Nota</h1>
+      <h1>RAAC {ano} – 1ª Etapa: Avaliação</h1>
+      <p className="f-via">Folha do aluno</p>
       <Identificacao aluno={aluno} turma={turma} periodo={periodo} />
       <table className="f-crit">
         <thead><tr><th style={{ width: '27%' }}>Critério</th><th>Situação observada</th><th style={{ width: '16%' }}>Desconto</th></tr></thead>
@@ -331,7 +361,7 @@ function Frente({ data, aluno, turma, periodo, ano, fechamento }) {
       </p>
       <table className="f-fech">
         <thead>
-          <tr><th colSpan={5}>FECHAMENTO, DUAS SEMANAS ANTES DO FIM DO TRIMESTRE &nbsp; Data: {fechamento ? fmtData(fechamento) : `___/___/${ano}`}</th></tr>
+          <tr><th colSpan={5}>FECHAMENTO DA 1ª NOTA &nbsp; Data: {fechamento ? fmtData(fechamento) : `___/___/${ano}`}</th></tr>
         </thead>
         <tbody>
           <tr>{CRITERIOS.map((c) => <td key={c.key} className="c"><b>{c.label}</b></td>)}<td className="c"><b>Total de pontos</b></td></tr>
@@ -341,11 +371,11 @@ function Frente({ data, aluno, turma, periodo, ano, fechamento }) {
           </tr>
         </tbody>
       </table>
-      <p className="f-res"><b>Nota RAAC = 10,0 − total de pontos = ________</b> &nbsp; (mínimo zero; sem registros, 10,0)</p>
+      <p className="f-res"><b>1ª NOTA (RAAC) = 10,0 − total de pontos = ________</b> &nbsp; (mínimo zero; sem registros, 10,0)</p>
       <p className="f-rev">
-        <b>Revisão da nota:</b> pedir em até 48 horas pelo e-mail institucional <b>{emailInstitucional(turma) || '______________________________'}</b>, com foto da frente e do verso.
+        <b>Revisão da nota:</b> pedir em até 48 horas pelo e-mail institucional <b>{emailInstitucional(turma) || LINHA_EMAIL}</b>, com foto da frente e do verso.
       </p>
-      <Assinaturas />
+      <div className="f-ass"><div>Entrega ao aluno (data)</div><div>Assinatura do professor</div></div>
     </section>
   )
 }
@@ -359,14 +389,14 @@ const FRASES = {
 }
 
 function Verso({ aluno, turma, periodo, ano, fechamento }) {
-  const datas = datasDaRecuperacao(fechamento)
+  const d = datasDasEtapas(fechamento)
   return (
     <section className="folha f-verso">
       <div className="f-cola">
-        <b>COLE AQUI NO CADERNO</b> (passe cola só nesta faixa, depois de encerrada a avaliação)
+        <b>COLE AQUI NO CADERNO</b> (passe cola só nesta faixa, ao receber a folha)
       </div>
       <Cabecalho />
-      <h1>Folha Individual RAAC {ano} – Autoavaliação e Plano de Melhoria</h1>
+      <h1>RAAC {ano} – Autoavaliação e Plano de Melhoria</h1>
       <p className="f-quem" style={aluno.nome.length + turma.nome.length + turma.disciplina.length > 60 ? { fontSize: '8.5pt' } : null}><b>{aluno.nome}</b> · Matrícula {aluno.matricula || '______'} · {turma.nome} · {turma.disciplina} · {periodo}</p>
       <table className="f-auto">
         <thead>
@@ -380,7 +410,7 @@ function Verso({ aluno, turma, periodo, ano, fechamento }) {
         </tbody>
       </table>
       <table className="f-plano">
-        <thead><tr><th>PLANO DE MELHORIA, PARTE 1: ESCRITO EM AULA (até 5,0)</th><th style={{ width: '14%' }}>PONTOS</th></tr></thead>
+        <thead><tr><th>MEU PLANO DE MELHORIA (escrito em aula; até 5,0 da 2ª nota)</th><th style={{ width: '14%' }}>PONTOS</th></tr></thead>
         <tbody>
           {PLANO_PERGUNTAS.map((p, i) => (
             <tr key={i}>
@@ -391,29 +421,24 @@ function Verso({ aluno, turma, periodo, ano, fechamento }) {
         </tbody>
       </table>
       <table>
-        <thead><tr><th colSpan={6}>PLANO DE MELHORIA, PARTE 2: CUMPRIMENTO (até 5,0)</th></tr></thead>
+        <thead><tr><th>MINHA RECUPERAÇÃO &nbsp; {d ? `de ${fmtData(d.entrega1).slice(0, 5)} a ${fmtData(d.semana2)}` : `de ___/___ a ___/___/${ano}`}</th></tr></thead>
         <tbody>
-          <tr><td className="c"><b>Período</b></td><td className="c"><b>Novas intercorrências</b></td><td className="c"><b>Nenhuma</b> (2,5)</td><td className="c"><b>Uma</b> (1,5)</td><td className="c"><b>Duas ou mais</b> (0)</td><td className="c"><b>Visto do aluno</b></td></tr>
-          {[1, 2].map((i) => (
-            <tr key={i} className="alta"><td className="c">{i}ª semana{datas && <span className="f-ate"> até {fmtData(datas[`semana${i}`]).slice(0, 5)}</span>}</td><td />{[0, 1, 2].map((k) => <td key={k} className="c">(&nbsp;&nbsp;&nbsp;&nbsp;)</td>)}<td /></tr>
-          ))}
+          <tr><td className="f-como">
+            <b>O que fazer:</b> cumprir os compromissos do plano por duas semanas.<br />
+            <b>Quanto vale:</b> em cada semana, 2,5 pontos sem nova intercorrência, 1,5 com uma e zero com duas ou mais.<br />
+            <b>No fim:</b> trazer esta folha no dia {d ? fmtData(d.entrega2).slice(0, 5) : '____/____'} para receber a 2ª nota.<br />
+            <b>Quem tirou 10,0</b> na 1ª nota está dispensado do plano e da recuperação.
+          </td></tr>
         </tbody>
       </table>
-      <table>
-        <thead><tr><th colSpan={4}>RESULTADO DA RECUPERAÇÃO PARALELA</th></tr></thead>
-        <tbody>
-          <tr className="alta">
-            <td><b>Parte 1:</b> ____ / 5,0</td>
-            <td><b>Parte 2:</b> ____ / 5,0</td>
-            <td><b>Recuperação:</b> ____ / 10,0</td>
-            <td><b>Nota final*:</b> ______</td>
-          </tr>
-          <tr className="alta">
-            <td colSpan={2} style={{ fontSize: '9.5pt' }}>* Prevalece a maior nota entre a RAAC e a recuperação.</td>
-            <td colSpan={2}><b>Professor(a):</b> _________________________</td>
-          </tr>
-        </tbody>
+      <table className="f-notas">
+        <thead>
+          <tr><th colSpan={5}>2ª ETAPA: RESULTADO DA RECUPERAÇÃO (preenchido pelo professor)</th></tr>
+          <tr><th>PLANO</th><th>CUMPRIMENTO</th><th>2ª NOTA</th><th>NOTA FINAL*</th><th style={{ width: '32%' }}>DATA E RUBRICA</th></tr>
+        </thead>
+        <tbody><tr><td className="c">____ / 5,0</td><td className="c">____ / 5,0</td><td className="f-final" /><td className="f-final" /><td /></tr></tbody>
       </table>
+      <p className="f-nota">* Prevalece a maior entre a 1ª nota (RAAC) e a 2ª nota (recuperação).</p>
     </section>
   )
 }

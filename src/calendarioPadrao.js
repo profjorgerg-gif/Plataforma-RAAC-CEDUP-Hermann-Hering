@@ -2,9 +2,9 @@
 // Valem enquanto o administrador não salvar outras na tela Calendário Letivo.
 export const CALENDARIO_PADRAO = {
   2027: {
-    '1º Trimestre': { inicio: '2027-02-15', fim: '2027-05-20', notas: '', fechamento: '2027-04-30' },
-    '2º Trimestre': { inicio: '2027-05-21', fim: '2027-09-09', notas: '', fechamento: '2027-08-20' },
-    '3º Trimestre': { inicio: '2027-09-10', fim: '2027-12-17', notas: '', fechamento: '2027-11-29' },
+    '1º Trimestre': { inicio: '2027-02-15', fim: '2027-05-20', notas: '', fechamento: '2027-04-23' },
+    '2º Trimestre': { inicio: '2027-05-21', fim: '2027-09-09', notas: '', fechamento: '2027-08-13' },
+    '3º Trimestre': { inicio: '2027-09-10', fim: '2027-12-17', notas: '', fechamento: '2027-11-22' },
   },
 }
 

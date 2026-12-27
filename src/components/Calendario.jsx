@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { PERIODOS } from '../situacoesPadrao'
-import { avisosDoTrimestre, calendarioDoAno, datasDaRecuperacao, fmtData, sugerirFechamento } from '../utils'
+import { avisosDoTrimestre, calendarioDoAno, datasDasEtapas, fmtData, sugerirFechamento } from '../utils'
 
 const CAMPOS = [
   ['inicio', 'Início do trimestre'],
   ['fim', 'Fim do trimestre'],
   ['notas', 'Prazo das notas no Professor On-line'],
-  ['fechamento', 'Fechamento da RAAC'],
+  ['fechamento', 'Fechamento da 1ª nota'],
 ]
 
 // Datas da escola, iguais para todos os professores. Só o administrador altera.
@@ -17,7 +17,7 @@ export default function Calendario({ data, ui, patchUi, actions, perfil }) {
       <div className="page-head">
         <div>
           <h1>Calendário Letivo</h1>
-          <div className="sub">Datas dos trimestres, do fechamento e da recuperação</div>
+          <div className="sub">Datas dos trimestres, da 1ª nota e da recuperação</div>
         </div>
       </div>
       <div className="card">
@@ -27,7 +27,7 @@ export default function Calendario({ data, ui, patchUi, actions, perfil }) {
         </div>
         <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
           {podeEditar
-            ? 'Preencha conforme o calendário da escola. A data de fechamento é sugerida 18 dias antes do prazo das notas (ou do fim do trimestre) e pode ser alterada.'
+            ? 'Preencha conforme o calendário da escola. A data de fechamento é sugerida 25 dias antes do prazo das notas (ou do fim do trimestre) e pode ser alterada.'
             : 'Datas definidas pelo administrador. Se alguma estiver errada ou em branco, fale com ele.'}
         </p>
         {!(data.calendario || {})[ui.ano] && Object.keys(calendarioDoAno(data, ui.ano)).length > 0 && (
@@ -61,7 +61,7 @@ function Ano({ ano, salvo, actions, podeEditar }) {
     <>
       {PERIODOS.map((p) => {
         const t = datas[p]
-        const r = datasDaRecuperacao(t.fechamento)
+        const r = datasDasEtapas(t.fechamento)
         return (
           <div className="card" key={p}>
             <h3 style={{ marginBottom: 12 }}>{p}</h3>
@@ -79,8 +79,8 @@ function Ano({ ano, salvo, actions, podeEditar }) {
             </div>
             {r && (
               <p style={{ fontSize: 13.5 }}>
-                Recuperação: 1ª semana até <strong>{fmtData(r.semana1)}</strong>, 2ª semana até <strong>{fmtData(r.semana2)}</strong>. Entrega das folhas a
-                partir de <strong>{fmtData(r.entrega)}</strong>.
+                Entrega da 1ª nota e do plano: <strong>{fmtData(r.entrega1)}</strong>. Recuperação: 1ª semana até <strong>{fmtData(r.semana1)}</strong>, 2ª
+                semana até <strong>{fmtData(r.semana2)}</strong>. Entrega da 2ª nota: a partir de <strong>{fmtData(r.entrega2)}</strong>.
               </p>
             )}
             {avisosDoTrimestre(t).map((a) => (

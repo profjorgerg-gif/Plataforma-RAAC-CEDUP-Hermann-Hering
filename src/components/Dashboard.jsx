@@ -45,7 +45,7 @@ export default function Dashboard({ data, ui, patchUi, actions }) {
       </div>
       <div className="card">
         <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 14 }}>
-          Cadastre a turma, gere o PDF das folhas individuais e envie ao STP para impressão. Os registros e a nota ficam na folha, e a nota final do recibo é lançada no Professor On-line.
+          Cadastre a turma, gere o PDF das folhas individuais e envie ao STP para impressão. Os registros ficam na folha, e as duas notas são lançadas no Professor On-line.
         </p>
         <h3 style={{ marginBottom: 12 }}>Turmas</h3>
         <div className="table-wrap">

@@ -243,7 +243,7 @@ tbody tr:hover td{background:var(--surface-alt);}
 .folha .f-id1{margin-bottom:-1px;}
 .folha .f-ass{margin-top:9mm;}
 .folha .f-plano td{padding-bottom:1.8mm;padding-top:1mm;}
-.folha .f-linha{height:8.6mm;}
+.folha .f-linha{height:8mm;}
 .folha .f-res{margin-top:2.5mm;}
 .folha .f-rev{font-size:10pt;margin-top:2mm;text-align:center;}
 .folha .f-rec-ass{display:flex;gap:8mm;margin:9mm 0 0;font-size:11pt;}
@@ -304,6 +304,7 @@ tbody tr:hover td{background:var(--surface-alt);}
 }
 
 /* ---------- Materiais de apoio ---------- */
+.mat-secao { font-size: 19px; margin: 26px 0 12px; }
 .mat-previa{display:block;width:100%;aspect-ratio:16/9;border-radius:var(--radius-sm);border:1px solid var(--border);background:#0D2033;object-fit:cover;margin-bottom:14px;}
 .mat-texto{color:var(--text-secondary);font-size:14px;line-height:1.5;margin:6px 0 16px;}
 .mat-botoes{display:flex;gap:10px;flex-wrap:wrap;}
@@ -316,11 +317,12 @@ tbody tr:hover td{background:var(--surface-alt);}
 .folha .f-ate{font-size:9.5pt;white-space:nowrap;}
 .folha .f-via{text-align:center;font-size:11pt;margin:-2mm 0 3mm;}
 .f-rec table{margin-bottom:4mm;}
-.f-rec .f-notas tbody td{height:13mm;}
-.folha.f-rec .f-final{background:#FDEFE3;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.folha .f-notas tbody td{height:12mm;}
+.folha .f-como{line-height:1.5;padding:1.5mm 2mm;}
+.folha .f-notas .f-final{background:#FDEFE3;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 .f-decl{border:1px solid #000;padding:3mm 4mm 5mm;margin:4mm 0 5mm;font-size:11pt;line-height:1.35;}
 .f-decl h2{font:700 11pt Arial,sans-serif;color:#000;margin:0 0 2mm;}
 .f-decl ul{margin:1.5mm 0 0;padding-left:6mm;}
 .f-decl li{margin-bottom:1mm;}
-.f-branco{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4mm;color:#7F7F7F;font-size:11pt;}
-.f-branco b{font:700 26pt Arial,sans-serif;letter-spacing:.08em;}
+.folha .f-peq{font-size:9pt;padding:0;white-space:nowrap;}
+.f-decl .f-disp{margin-bottom:1.5mm;}
