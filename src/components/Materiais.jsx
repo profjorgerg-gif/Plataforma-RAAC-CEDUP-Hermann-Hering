@@ -25,7 +25,7 @@ export default function Materiais({ notify }) {
         <div className="card">
           <img className="mat-previa" src={`${pasta}raac-apresentacao.jpg`} alt="Primeiro slide da apresentação RAAC 2027" />
           <h3>Apresentação para a sala de aula</h3>
-          <p className="mat-texto">PowerPoint com 19 slides, exercício para a turma e roteiro de fala nas anotações de cada slide.</p>
+          <p className="mat-texto">PowerPoint com 20 slides, exercício para a turma e roteiro de fala nas anotações de cada slide.</p>
           <div className="mat-botoes">
             <a className="btn btn-primary" href={pasta + SLIDES} download="RAAC - Apresentação para a turma.pptx">
               ⭳ Baixar PowerPoint

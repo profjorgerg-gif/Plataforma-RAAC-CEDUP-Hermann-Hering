@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CRITERIOS, PERIODOS, PLANO_PERGUNTAS, LIMITE_POR_CRITERIO } from '../situacoesPadrao'
-import { resultadoPeriodo, fmtData, pontosDaSemana } from '../utils'
+import { emailInstitucional, resultadoPeriodo, fmtData, pontosDaSemana } from '../utils'
 import bandeira from '../assets/bandeira-sc.png'
 import logo from '../assets/logo-cedup.jpeg'
 
 const n1 = (v) => Number(v).toFixed(1).replace('.', ',')
 const LINHAS = 8
-const MAX_LINHAS = 12
+const MAX_LINHAS = 11
 
 // Folha Individual RAAC (frente e verso), igual ao documento do projeto.
 export default function Folhas({ data, ui, patchUi, actions, alunosDaTurma }) {
@@ -206,8 +206,8 @@ function Recibo({ aluno, turma, periodo, ano, res }) {
         <b>Recuperação:</b> {recuperou ? n1(res.notaRec) : '______'} &nbsp; <b>Nota final:</b> {recuperou ? n1(res.notaFinal) : '______'}
       </p>
       <p>
-        Recebi esta avaliação e conferi a nota final. Estou ciente de que devo guardá-la e apresentá-la se pedir revisão. Sem ela, o pedido
-        será analisado somente pelos registros do professor, e a nota lançada será mantida se eles não indicarem erro.
+        Recebi esta avaliação e conferi a nota final. Estou ciente de que devo guardá-la e de que o pedido de revisão deve ser enviado ao <span style={{ whiteSpace: 'nowrap' }}>e-mail</span>{' '}
+        institucional do professor ({emailInstitucional(turma) || '______________________________'}), com foto da frente e do verso da folha. Sem ela, o pedido será analisado somente pelos registros do professor, e a nota lançada será mantida se eles não indicarem erro.
       </p>
       <p className="f-rec-ass"><span><b>Data:</b> ____/____/{ano}</span><span><b>Assinatura do aluno(a):</b> <i /></span></p>
     </div>
@@ -249,7 +249,7 @@ function Frente({ data, aluno, turma, periodo, ano, preenchida }) {
   const cronologicos = preenchida ? res.antes.slice().reverse() : []
   const regs = cronologicos.slice(0, MAX_LINHAS)
   const total = Math.max(LINHAS, regs.length)
-  const altura = `${56 / total}mm`
+  const altura = `${49.6 / total}mm`
   return (
     <section className="folha">
       <Cabecalho />
@@ -287,7 +287,7 @@ function Frente({ data, aluno, turma, periodo, ano, preenchida }) {
       <p className="f-nota">
         {cronologicos.length > MAX_LINHAS
           ? `Mais ${cronologicos.length - MAX_LINHAS} registro(s) no relatório individual, já somados na nota.`
-          : 'Se o aluno se recusar a assinar, anotar “recusou-se a assinar” no campo dele e colher a assinatura da testemunha.'}
+          : 'Em caso de recusa, anotar “recusou-se a assinar” no campo do aluno. Assina como testemunha o líder ou o vice-líder da turma; na ausência de ambos, alguém indicado pelo professor (outro aluno, coordenação ou 2º professor).'}
       </p>
       <table className="f-fech">
         <thead>
@@ -302,6 +302,9 @@ function Frente({ data, aluno, turma, periodo, ano, preenchida }) {
         </tbody>
       </table>
       <p className="f-res"><b>Nota RAAC = 10,0 − total de pontos = {preenchida ? n1(res.notaRaac) : '________'}</b> &nbsp; (mínimo zero; sem registros, 10,0)</p>
+      <p className="f-rev">
+        <b>Revisão da nota:</b> pedir pelo e-mail institucional <b>{emailInstitucional(turma) || '______________________________'}</b>, com foto da frente e do verso.
+      </p>
       <Assinaturas />
     </section>
   )

@@ -10,6 +10,11 @@ export function todayISO() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+// E-mail institucional para o pedido de revisão: o da turma ou, sem ele, o do professor responsável.
+export function emailInstitucional(turma) {
+  if (turma.emailProfessor) return turma.emailProfessor
+  return /^jorge\b.*\bcardoso$/i.test((turma.professor || '').trim()) ? '623251@profe.sed.sc.gov.br' : ''
+}
 export function fmtData(iso) {
   // "2027-05-10" é uma data sem hora: formatar direto evita voltar um dia pelo fuso
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '')

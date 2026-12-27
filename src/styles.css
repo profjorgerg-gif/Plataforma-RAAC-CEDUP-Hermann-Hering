@@ -248,8 +248,9 @@ tbody tr:hover td{background:var(--surface-alt);}
 .f-recibo{position:absolute;left:10mm;right:10mm;top:250.5mm;border-top:1.5px dashed #404040;padding-top:.6mm;font-size:10pt;line-height:1.25;}
 .f-recibo small{display:block;text-align:center;font-size:8pt;color:#404040;}
 .f-recibo h2{font:700 11pt Arial,sans-serif;color:#000;text-align:center;margin:.4mm 0 1.4mm;}
-.folha .f-recibo p{margin-bottom:1.5mm;}
-.folha .f-recibo .f-rec-ass{display:flex;gap:10mm;margin:4.5mm 0 0;}
+.folha .f-recibo p{margin-bottom:1mm;}
+.folha .f-rev{font-size:10pt;margin-top:2mm;text-align:center;}
+.folha .f-recibo .f-rec-ass{display:flex;gap:10mm;margin:4mm 0 0;}
 .f-rec-ass span:last-child{flex:1;display:flex;gap:2mm;}
 .f-rec-ass i{flex:1;border-bottom:1px solid #000;}
 #folhas-print{display:none;}

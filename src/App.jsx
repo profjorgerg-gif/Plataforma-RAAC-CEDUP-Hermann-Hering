@@ -129,13 +129,13 @@ export default function App() {
   const meuUid = perfil ? perfil.uid : null
 
   // ---------- ações: turmas ----------
-  function criarTurma({ nome, disciplina, professor, ano }) {
+  function criarTurma({ nome, disciplina, professor, emailProfessor, ano }) {
     if (firebaseAtivo) {
-      cloud.criarTurma({ nome, disciplina, professor, ano }, meuUid).catch(avisarErro)
+      cloud.criarTurma({ nome, disciplina, professor, emailProfessor, ano }, meuUid).catch(avisarErro)
     } else {
       setData((d) => ({
         ...d,
-        turmas: [...d.turmas, { id: uid('turma'), nome, disciplina: disciplina || '—', professor, ano: ano || anoAtual }],
+        turmas: [...d.turmas, { id: uid('turma'), nome, disciplina: disciplina || '—', professor, emailProfessor: emailProfessor || '', ano: ano || anoAtual }],
       }))
     }
     notify('Turma criada.')

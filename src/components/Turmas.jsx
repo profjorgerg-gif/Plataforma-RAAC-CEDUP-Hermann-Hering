@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { turmaOrigemId } from '../utils'
+import { emailInstitucional, turmaOrigemId } from '../utils'
 import { extrairAlunosDoPdf } from '../rosterPdf'
 
 export default function Turmas({ data, ui, patchUi, actions, alunosDaTurma }) {
@@ -13,6 +13,7 @@ function ListaTurmas({ data, patchUi, actions, alunosDaTurma }) {
   const [nome, setNome] = useState('')
   const [disciplina, setDisciplina] = useState('')
   const [professor, setProfessor] = useState('')
+  const [emailProfessor, setEmailProfessor] = useState('')
   const [ano, setAno] = useState(String(new Date().getFullYear()))
 
   function salvarTurma() {
@@ -20,10 +21,16 @@ function ListaTurmas({ data, patchUi, actions, alunosDaTurma }) {
       actions.notify('Informe o nome da turma.')
       return
     }
-    actions.criarTurma({ nome: nome.trim(), disciplina: disciplina.trim(), professor: professor.trim(), ano: ano.trim() })
+    const email = emailProfessor.trim()
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+      actions.notify('Confira o e-mail institucional do professor.')
+      return
+    }
+    actions.criarTurma({ nome: nome.trim(), disciplina: disciplina.trim(), professor: professor.trim(), emailProfessor: email, ano: ano.trim() })
     setNome('')
     setDisciplina('')
     setProfessor('')
+    setEmailProfessor('')
     setMostrarForm(false)
   }
 
@@ -61,6 +68,10 @@ function ListaTurmas({ data, patchUi, actions, alunosDaTurma }) {
               <label>Ano letivo</label>
               <input type="text" value={ano} onChange={(e) => setAno(e.target.value)} />
             </div>
+          </div>
+          <div className="field">
+            <label>E-mail institucional do(a) professor(a)</label>
+            <input type="email" value={emailProfessor} onChange={(e) => setEmailProfessor(e.target.value)} placeholder={emailInstitucional({ professor }) || 'Sai na folha, para o pedido de revisão da nota'} />
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
             <button className="btn btn-primary" onClick={salvarTurma}>
@@ -158,6 +169,7 @@ function TurmaDetail({ data, ui, patchUi, actions, turma, alunosDaTurma }) {
           <h1>{turma.nome}</h1>
           <div className="sub">
             {turma.disciplina} · Prof. {turma.professor || '—'} · {turma.ano}
+            {emailInstitucional(turma) && ` · ${emailInstitucional(turma)}`}
           </div>
         </div>
         <button

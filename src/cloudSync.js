@@ -120,11 +120,12 @@ async function excluirRelacionados(turmaId, perfil) {
 }
 
 // ---------- turmas ----------
-export async function criarTurma({ nome, disciplina, professor, ano }, professorUid) {
+export async function criarTurma({ nome, disciplina, professor, emailProfessor, ano }, professorUid) {
   await setDoc(doc(db, 'turmas', uid('turma')), {
     nome,
     disciplina: disciplina || '—',
     professor: professor || '',
+    emailProfessor: emailProfessor || '',
     ano,
     professorUid,
   })
