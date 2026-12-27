@@ -166,6 +166,29 @@ export function turmaOrigemId(aluno) {
   )
 }
 
+// Data e hora locais para nomes de arquivo: 2027-12-20_09h05
+export function carimbo() {
+  const d = new Date()
+  return `${todayISO()}_${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+// O que o encerramento de um ano apaga: as turmas daquele ano com seus alunos,
+// registros e observações, mais sobras de turmas que já não existem.
+// "dono" limita às turmas de um professor; null inclui as de todos.
+export function dadosDoAno(data, ano, dono) {
+  const meu = (x) => !dono || x.professorUid === dono
+  const turmas = data.turmas.filter((t) => meu(t) && String(t.ano) === String(ano))
+  const doAno = new Set(turmas.map((t) => t.id))
+  const existentes = new Set(data.turmas.map((t) => t.id))
+  const sai = (x) => doAno.has(x.turmaId) || (meu(x) && !existentes.has(x.turmaId))
+  return {
+    registros: data.registros.filter(sai),
+    observacoesPeriodo: data.observacoesPeriodo.filter(sai),
+    alunos: data.alunos.filter(sai),
+    turmas,
+  }
+}
+
 export function csvEscape(v) {
   return `"${String(v === undefined || v === null ? '' : v).replace(/"/g, '""')}"`
 }

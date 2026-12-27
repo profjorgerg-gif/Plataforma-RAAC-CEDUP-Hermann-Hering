@@ -1,4 +1,4 @@
-export default function Sidebar({ menu, ui, patchUi, perfil, onSair, onBackup }) {
+export default function Sidebar({ menu, ui, patchUi, perfil, onSair }) {
   return (
     <aside id="sidebar" className={ui.sidebarOpen ? 'open' : ''}>
       <div className="brand">
@@ -31,9 +31,6 @@ export default function Sidebar({ menu, ui, patchUi, perfil, onSair, onBackup })
             </span>
           </div>
         )}
-        <button className="exit-btn" onClick={onBackup} style={{ marginBottom: onSair ? 8 : 0 }}>
-          ⭳ Baixar backup
-        </button>
         {onSair && (
           <button className="exit-btn" onClick={onSair}>
             🚪 Sair

@@ -18,7 +18,8 @@ e Comprometimento) do CEDUP Hermann Hering — React + Firebase.
   recuperação paralela (prevalece a maior nota)
 - Relatórios por turma e individual por aluno, com exportação em CSV e impressão/PDF
 - Tabela de critérios e descontos editável, com log de quem lançou cada registro
-- Backup manual (exportar/restaurar) e backup automático ao sair do sistema
+- Encerramento do ano letivo: backup obrigatório, planilha de notas e limpeza das turmas
+- Backup manual (exportar/restaurar), no menu Backup
 
 ## Estado atual
 

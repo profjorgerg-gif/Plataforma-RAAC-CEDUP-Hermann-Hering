@@ -99,7 +99,8 @@ main{flex:1;min-width:0;padding:28px 34px 60px;}
 .page-head .sub{color:var(--text-secondary);font-size:14px;margin-top:4px;}
 
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;box-shadow:var(--shadow);}
-.card + .card{margin-top:16px;}
+.card + .card,.grid + .card{margin-top:16px;}
+.grid > .card + .card{margin-top:0;}
 .grid{display:grid;gap:16px;}
 .grid.cols-3{grid-template-columns:repeat(3,1fr);}
 .grid.cols-2{grid-template-columns:repeat(2,1fr);}

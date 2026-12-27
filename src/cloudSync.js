@@ -240,6 +240,18 @@ export async function carregarDemoNoFirestore(turma, alunos, registros, professo
   await batchRegs.commit()
 }
 
+// ---------- encerramento do ano letivo ----------
+// As turmas saem por último: se a conexão cair no meio, basta repetir.
+export async function encerrarAno(itens) {
+  for (const nome of ['registros', 'observacoesPeriodo', 'alunos', 'turmas']) {
+    for (let i = 0; i < itens[nome].length; i += 400) {
+      const batch = writeBatch(db)
+      itens[nome].slice(i, i + 400).forEach((x) => batch.delete(doc(db, nome, x.id)))
+      await batch.commit()
+    }
+  }
+}
+
 // ---------- backup ----------
 // Substitui TODOS os dados do dono atual no Firestore pelos dados de um
 // arquivo de backup (mantém os dados de outros professores intactos).

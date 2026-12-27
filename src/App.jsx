@@ -3,7 +3,7 @@ import { loadState, saveState, estadoInicial } from './dataStore'
 import { firebaseAtivo, aoMudarAutenticacao, sair } from './firebase'
 import * as cloud from './cloudSync'
 import { SITUACOES_PADRAO, PERIODOS } from './situacoesPadrao'
-import { uid, criarAluno, downloadJSON } from './utils'
+import { uid, criarAluno, downloadJSON, carimbo } from './utils'
 
 import Login from './components/Login.jsx'
 import Sidebar from './components/Sidebar.jsx'
@@ -321,9 +321,31 @@ export default function App() {
   }
 
   // ---------- backup ----------
-  function exportarBackup() {
-    const ts = new Date().toISOString().replace(/[:.]/g, '-')
-    downloadJSON(`backup_raac_${ts}.json`, data)
+  async function encerrarAno(itens, ano) {
+    try {
+      if (firebaseAtivo) {
+        await cloud.encerrarAno(itens)
+      } else {
+        const fora = new Set(Object.values(itens).flat().map((x) => x.id))
+        const fica = (x) => !fora.has(x.id)
+        setData((d) => ({
+          ...d,
+          turmas: d.turmas.filter(fica),
+          alunos: d.alunos.filter(fica),
+          registros: d.registros.filter(fica),
+          observacoesPeriodo: d.observacoesPeriodo.filter(fica),
+        }))
+      }
+      patchUi({ turmaId: null, relTurmaId: null, relAlunoId: null })
+      notify(`Ano letivo ${ano} encerrado.`)
+      return true
+    } catch (err) {
+      console.error(err)
+      return false
+    }
+  }
+  function exportarBackup(rotulo) {
+    downloadJSON(`backup_raac_${typeof rotulo === 'string' ? rotulo + '_' : ''}${carimbo()}.json`, data)
     notify('Backup baixado.')
   }
   function restaurarBackup(novoEstado) {
@@ -422,6 +444,7 @@ export default function App() {
     excluirSituacao,
     restaurarSituacoesPadrao,
     exportarBackup,
+    encerrarAno,
     restaurarBackup,
     carregarDemo,
   }
@@ -485,7 +508,7 @@ export default function App() {
       <div id="overlay" className={ui.sidebarOpen ? 'show' : ''} onClick={() => patchUi({ sidebarOpen: false })} />
 
       <div id="shell">
-        <Sidebar menu={MENU} ui={ui} patchUi={patchUi} perfil={perfil} onSair={firebaseAtivo ? sair : null} onBackup={exportarBackup} />
+        <Sidebar menu={MENU} ui={ui} patchUi={patchUi} perfil={perfil} onSair={firebaseAtivo ? sair : null} />
         <main id="content">
           <ProtecaoTela key={ui.view}>
           {ui.view === 'dashboard' && <Dashboard data={data} ui={ui} patchUi={patchUi} actions={actions} />}
@@ -499,7 +522,7 @@ export default function App() {
           {ui.view === 'relatorios' && <Relatorios data={data} ui={ui} patchUi={patchUi} alunosDaTurma={alunosDaTurma} />}
           {ui.view === 'criterios' && <Criterios data={data} ui={ui} patchUi={patchUi} actions={actions} perfil={perfil} />}
           {ui.view === 'usuarios' && perfil && perfil.role === 'mestre' && <Usuarios perfil={perfil} notify={notify} />}
-          {ui.view === 'backup' && <Backup data={data} actions={actions} />}
+          {ui.view === 'backup' && <Backup data={data} actions={actions} perfil={perfil} />}
           </ProtecaoTela>
         </main>
       </div>
