@@ -2,6 +2,8 @@ import { EMAIL_ADMIN } from '../firebaseConfig'
 
 const pasta = `${import.meta.env.BASE_URL}materiais/`
 const MANUAL = 'raac-manual-do-professor.pdf'
+const PROJETO_PROFESSOR = 'raac-projeto-raac.docx'
+const PROJETO_GERAL = 'raac-projeto-raac-geral.docx'
 
 // Vídeos para professores e direção: os mesmos para todos os perfis.
 const INSTITUCIONAIS = [
@@ -25,6 +27,7 @@ export default function Materiais({ notify, perfil }) {
   const geral = Boolean(perfil) && String(perfil.email || '').toLowerCase() !== EMAIL_ADMIN
   const VIDEO = geral ? 'raac-video-resumo-geral.mp4' : 'raac-video-resumo.mp4'
   const SLIDES = geral ? 'raac-apresentacao-geral.pptx' : 'raac-apresentacao.pptx'
+  const PROJETO = geral ? PROJETO_GERAL : PROJETO_PROFESSOR
 
   function copiarLink(arquivo) {
     const linkVideo = new URL(pasta + arquivo, window.location.href).href
@@ -56,6 +59,24 @@ export default function Materiais({ notify, perfil }) {
             </a>
             <a className="btn btn-ghost" href={pasta + MANUAL} target="_blank" rel="noreferrer">
               Abrir
+            </a>
+          </div>
+        </div>
+      </div>
+      <h2 className="mat-secao">Para adaptar a sua disciplina</h2>
+      <div className="card mat-manual">
+        <div>
+          <h3>Projeto RAAC (documento pedagógico)</h3>
+          <p className="mat-texto">
+            Projeto completo em Word: justificativa, competências da BNCC, fundamentação teórica, metodologia,
+            cronograma, regras da nota e recuperação paralela.{' '}
+            {geral
+              ? 'Com os campos de área do conhecimento, responsável, público-alvo e e-mail em branco, para você preencher com os dados da sua disciplina (capítulo 12 do Manual do Professor).'
+              : 'Esta é a sua versão, já preenchida.'}
+          </p>
+          <div className="mat-botoes">
+            <a className="btn btn-primary" href={pasta + PROJETO} download={geral ? 'RAAC - Projeto (modelo para adaptar).docx' : 'RAAC - Projeto.docx'}>
+              ⭳ Baixar projeto (Word)
             </a>
           </div>
         </div>
